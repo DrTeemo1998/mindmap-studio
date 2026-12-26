@@ -1,5 +1,5 @@
 /* Mindmap Studio service worker — offline app shell */
-const CACHE = "mindmap-studio-v3";
+const CACHE = "mindmap-studio-v4";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./topics.js"];
 
 self.addEventListener("install", (event) => {

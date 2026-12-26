@@ -1,0 +1,28 @@
+# Mindmap Studio — Sơ đồ tư duy cá nhân
+
+Ứng dụng sơ đồ tư duy (mindmap) dùng cá nhân, chạy hoàn toàn trong trình duyệt.
+Dữ liệu lưu ngay trên thiết bị của bạn (localStorage), không cần tài khoản, dùng được offline sau lần mở đầu tiên.
+
+**Dùng ngay:** https://drteemo1998.github.io/mindmap-studio/
+
+## Tính năng
+
+- Canvas vô hạn: kéo nền để di chuyển (có quán tính), cuộn/chụm hai ngón để phóng to, bản đồ thu nhỏ (minimap).
+- Bố cục tự động hai phía hoặc một phía, chuyển động mượt khi thêm/xóa/thu gọn nhánh.
+- Thêm ý con (`Tab`), ý ngang (`Enter`), sửa tại chỗ (nhấp đúp / `F2`), xóa (`Delete`), thu gọn (`Space`), điều hướng bằng phím mũi tên.
+- Kéo thả một ý lên ý khác để chuyển nhánh; kéo ra chỗ trống để đặt vị trí tự do.
+- Nhiều sơ đồ trong thư viện, 6 mẫu sẵn: trống, kế hoạch dự án, học một chủ đề, brainstorm, SWOT, kế hoạch cá nhân.
+- Chi tiết từng ý: màu nhánh, biểu tượng, ghi chú, liên kết, đánh dấu hoàn thành.
+- Tìm kiếm ý tưởng (`Ctrl K`), hoàn tác/làm lại (`Ctrl Z` / `Ctrl Shift Z`), nhân bản nhánh (`Ctrl D`).
+- Xuất ảnh PNG chất lượng cao, SVG vector, Markdown dàn ý, JSON sao lưu; nhập lại JSON/Markdown.
+- Giao diện sáng/tối, tối ưu điện thoại, cài được lên màn hình chính (PWA).
+
+## Lưu ý dữ liệu
+
+Sơ đồ nằm trong trình duyệt của thiết bị đang dùng. Khi đổi máy hoặc xóa dữ liệu trình duyệt,
+hãy dùng **Xuất → JSON** (hoặc **Thư viện → Xuất tất cả**) để sao lưu và nhập lại ở máy mới.
+
+## Công nghệ
+
+HTML/CSS/JavaScript thuần trong một file `index.html`, không thư viện ngoài, không máy chủ.
+Triển khai bằng GitHub Pages.

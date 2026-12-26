@@ -292,6 +292,48 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 #topicMore{margin:14px auto 0;flex:none}
 .topics-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:34px 10px;font-size:14px}
 @media (max-width:720px){.topics-panel{padding:16px;max-height:92dvh}#topicGrid{grid-template-columns:1fr}}
+
+/* ---------- Text to mindmap ---------- */
+#textModal{position:fixed;inset:0;z-index:82;display:grid;grid-template-columns:minmax(0,960px);place-items:center;justify-content:center;padding:18px;
+  background:rgba(15,17,32,.48);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:.3s var(--ease)}
+#textModal.open{opacity:1;pointer-events:auto}
+.text-panel{width:100%;min-width:0;max-height:min(88dvh,860px);display:flex;flex-direction:column;
+  background:var(--surface-solid);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);
+  padding:22px;transform:translateY(18px) scale(.97);transition:.38s var(--ease)}
+#textModal.open .text-panel{transform:none}
+.text-panel h2{margin:0;font-size:21px;letter-spacing:-.02em}
+.text-panel .sub{color:var(--muted);font-size:13.5px;margin:4px 0 0;line-height:1.5}
+.text-cols{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:16px;min-height:0;flex:1}
+.text-left{display:flex;flex-direction:column;min-width:0}
+#pasteText{flex:1;min-height:230px;width:100%;border:1.5px solid var(--border);border-radius:15px;padding:13px 15px;
+  background:rgba(127,132,165,.08);outline:none;resize:none;line-height:1.6;font-size:14.5px;transition:.25s var(--ease)}
+#pasteText:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(124,92,255,.15);background:var(--surface-solid)}
+.text-meta{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.text-meta button{color:var(--accent);font-weight:700;padding:3px 6px;border-radius:7px}
+.text-meta button:hover{background:rgba(124,92,255,.12)}
+.text-options{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap;align-items:center}
+#textTitle{flex:1;min-width:180px;padding:10px 13px;border-radius:12px;border:1px solid var(--border);
+  background:rgba(127,132,165,.09);outline:none;font-weight:650}
+#textTitle:focus{border-color:var(--accent);box-shadow:0 0 0 3.5px rgba(124,92,255,.15)}
+.segmented{display:flex;background:rgba(127,132,165,.14);border-radius:12px;padding:3px;flex:none}
+.segmented button{padding:7px 13px;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);transition:.2s var(--ease)}
+.segmented button.on{background:var(--surface-solid);color:var(--text);box-shadow:var(--shadow-sm)}
+.text-preview{border:1.5px dashed var(--border);border-radius:15px;padding:14px 16px;overflow-y:auto;min-height:0;
+  background:rgba(124,92,255,.045)}
+.text-preview h4{margin:0 0 4px;font-size:13px}
+#previewStats{font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.55}
+#previewTree{font-size:13.5px;line-height:1.55}
+#previewTree ul{margin:3px 0 3px 16px;padding:0;list-style:none;border-left:2px solid rgba(124,92,255,.25)}
+#previewTree li{margin:4px 0;padding-left:11px;position:relative}
+#previewTree li::before{content:"";position:absolute;left:-2px;top:.72em;width:9px;height:2px;background:rgba(124,92,255,.45)}
+#previewTree .pv-root{font-weight:800;font-size:15px}
+#previewTree .pv-branch{font-weight:700}
+.preview-empty{color:var(--muted);font-size:13.5px;line-height:1.65}
+.text-actions{display:flex;gap:9px;margin-top:16px;flex:none;flex-wrap:wrap}
+.text-actions .btn-primary{flex:1;justify-content:center;padding:12px;font-size:15px}
+.text-actions .btn:disabled{opacity:.45;pointer-events:none}
+@media (max-width:760px){.text-cols{grid-template-columns:1fr;overflow-y:auto}.text-panel{padding:16px;max-height:94dvh}
+  #pasteText{min-height:170px;flex:none}.text-preview{max-height:240px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
@@ -322,6 +364,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
 </svg>
 
@@ -346,6 +389,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <button class="icon-btn" id="redoBtn" aria-label="Làm lại"><svg class="ic"><use href="#i-redo"/></svg><span class="tip">Làm lại (Ctrl Shift Z)</span></button>
   <button class="icon-btn" id="layoutBtn" aria-label="Đổi bố cục"><svg class="ic"><use href="#i-layout"/></svg><span class="tip" id="layoutTip">Bố cục: hai phía</span></button>
   <button class="icon-btn" id="themeBtn" aria-label="Chế độ sáng tối"><svg class="ic"><use id="themeIcon" href="#i-moon"/></svg><span class="tip">Sáng / tối</span></button>
+  <button class="btn btn-ghost" id="textMapBtn" title="Dán văn bản, tự tạo mindmap"><svg class="ic"><use href="#i-spark"/></svg><span class="btn-label">Từ văn bản</span></button>
   <div class="menu-wrap">
     <button class="btn btn-ghost" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg><span class="btn-label">Xuất</span></button>
     <div class="menu" id="exportMenu">
@@ -409,7 +453,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <div class="section-label">Sơ đồ đã lưu</div>
   <div id="mapList"></div>
   <div class="section-label">Kho chủ đề</div>
-  <button class="btn btn-primary" id="openTopicsBtn" style="justify-content:center;width:100%">📚 Khám phá 1.000 chủ đề</button>
+  <button class="btn btn-primary" id="openTextBtn" style="justify-content:center;width:100%;margin-bottom:9px">✨ Dán văn bản → tạo mindmap</button>
+  <button class="btn btn-ghost" id="openTopicsBtn" style="justify-content:center;width:100%">📚 Khám phá 1.000 chủ đề</button>
   <button class="btn btn-ghost" id="randomTopicBtn" style="justify-content:center;width:100%;margin-top:9px">🎲 Tạo sơ đồ từ chủ đề ngẫu nhiên</button>
   <div class="section-label">Bắt đầu từ mẫu</div>
   <div class="template-grid" id="templateGrid"></div>
@@ -418,7 +463,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.1.2 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.2.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -460,12 +505,47 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   </div>
 </div>
 
+
+<div id="textModal" role="dialog" aria-modal="true" aria-label="Tạo mindmap từ văn bản">
+  <div class="text-panel">
+    <div class="drawer-head">
+      <div><h2>✨ Dán văn bản → tạo mindmap</h2>
+      <p class="sub">Dán bài viết, ghi chú, dàn ý hoặc đoạn văn bất kỳ. App sẽ tự nhận diện tiêu đề, các ý chính và ý phụ để dựng thành sơ đồ. Văn bản chỉ xử lý ngay trên thiết bị của bạn.</p></div>
+      <button class="icon-btn" id="textClose" aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="text-cols">
+      <div class="text-left">
+        <textarea id="pasteText" placeholder="Dán văn bản vào đây…&#10;&#10;Mẹo: văn bản có tiêu đề, đoạn văn rõ ràng hoặc dàn ý dạng gạch đầu dòng sẽ cho sơ đồ đẹp nhất."></textarea>
+        <div class="text-meta"><span id="charCount">0 ký tự</span><span>·</span>
+          <button id="sampleTextBtn" type="button">Dùng văn bản mẫu</button><span>·</span>
+          <button id="clearTextBtn" type="button">Xóa hết</button></div>
+        <div class="text-options">
+          <input id="textTitle" placeholder="Tên sơ đồ (tự nhận diện)" aria-label="Tên sơ đồ">
+          <div class="segmented" id="detailSeg">
+            <button data-detail="compact">Gọn</button>
+            <button data-detail="detailed" class="on">Chi tiết</button>
+          </div>
+        </div>
+      </div>
+      <div class="text-preview">
+        <h4>Xem trước cấu trúc</h4>
+        <div id="previewStats">Dán văn bản để xem app sẽ chia nhánh thế nào.</div>
+        <div id="previewTree"><div class="preview-empty">🌱 Ý trung tâm sẽ lấy từ tiêu đề hoặc câu đầu tiên.<br>🌿 Mỗi đoạn văn / mục dàn ý thành một nhánh chính.<br>🍃 Các câu quan trọng thành ý phụ.</div></div>
+      </div>
+    </div>
+    <div class="text-actions">
+      <button class="btn btn-ghost" id="textCancel">Hủy</button>
+      <button class="btn btn-primary" id="createFromTextBtn" disabled><svg class="ic"><use href="#i-spark"/></svg>Tạo mindmap ngay</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.1.2 ================= */
+/* ================= Mindmap Studio v1.2.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const PALETTE=["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"];
@@ -1081,7 +1161,7 @@ document.addEventListener("keydown",e=>{
   else if(k.startsWith("Arrow")){e.preventDefault();navigate(k)}
   else if(k==="+"||k==="=")zoomAt(innerWidth/2,innerHeight/2,1.2);
   else if(k==="-")zoomAt(innerWidth/2,innerHeight/2,1/1.2);
-  else if(k==="Escape"){$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics()}
+  else if(k==="Escape"){$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics();closeTextModal()}
 });
 function navigate(key){
   const n=node(selectedId);if(!n)return;
@@ -1297,6 +1377,276 @@ $("#topicGrid").addEventListener("click",e=>{
   createFromTopic(b.dataset.topic,Number(b.dataset.cat));
 });
 $("#topicMore").addEventListener("click",()=>{topicState.shown+=60;renderTopics()});
+
+
+/* ---------- text -> mindmap ---------- */
+const VN_STOP=new Set("và của là các một những được trong cho với không có này đó khi đã sẽ cũng như để từ theo về trên dưới giữa hơn nhất rất còn thì mà ở bị bởi vì nên nhưng nếu hoặc hay cùng mỗi mọi người việc điều cách làm ra vào lên xuống lại đi đến qua sau trước khi đang rồi nữa chỉ cần phải muốn được bị làm cho thấy biết nghĩ nói dùng dụng".split(/\s+/));
+const cleanText=t=>String(t||"").replace(/\*\*|__|`/g,"").replace(/\s+/g," ").trim();
+function shortenText(t,maxWords=12,maxChars=110){
+  let s=cleanText(t).replace(/^[•\-–—*+>\d.)\s]+/,"").replace(/[.;:,]+$/,"");
+  const words=s.split(/\s+/).filter(Boolean);
+  if(words.length>maxWords)s=words.slice(0,maxWords).join(" ")+"…";
+  if(s.length>maxChars)s=s.slice(0,maxChars-1).trim()+"…";
+  return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function splitSentences(text){
+  const flat=cleanText(text);
+  const parts=flat.match(/[^.!?…]+[.!?…]+["”']?|[^.!?…]+$/g)||[];
+  return parts.map(x=>cleanText(x)).filter(x=>x.length>=12);
+}
+function wordFreq(text){
+  const freq=new Map();
+  stripAccents(text).replace(/[^a-z0-9\s]/g," ").split(/\s+/).forEach(w=>{
+    if(w.length>=3&&!VN_STOP.has(w))freq.set(w,(freq.get(w)||0)+1);
+  });
+  return freq;
+}
+function sentenceScore(s,freq,idx,total){
+  let score=0;const seen=new Set();
+  stripAccents(s).replace(/[^a-z0-9\s]/g," ").split(/\s+/).forEach(w=>{
+    if(freq.has(w)&&!seen.has(w)){score+=freq.get(w);seen.add(w)}
+  });
+  if(idx===0)score+=6;else if(idx<3)score+=3;
+  if(s.length>180)score-=2;
+  return score;
+}
+function clausesOf(s){
+  return s.split(/\s*;\s*|\s+nhưng\s+|\s+vì vậy\s+|\s+do đó\s+|\s+tuy nhiên\s+/i)
+    .map(x=>cleanText(x)).filter(x=>x.length>=16);
+}
+function countTree(tree){let n=1;(tree[1]||[]).forEach(c=>n+=countTree(c));return n}
+
+function parseOutlineTree(lines,cap){
+  let title="",branches=[],current=null,sub=null;
+  const pushBranch=name=>{current=[shortenText(name,14,120),[]];branches.push(current);sub=null;return current};
+  lines.forEach(raw=>{
+    const line=raw.replace(/\t/g,"  ");
+    const trimmed=line.trim();if(!trimmed)return;
+    const indent=line.length-line.trimStart().length;
+    const heading=trimmed.match(/^(#{1,6})\s+(.*)/);
+    const bullet=trimmed.match(/^[-*+•]\s+(?:\[[ x]\]\s*)?(.*)/);
+    const numbered=trimmed.match(/^(?:\d+|[IVX]+)[.)]\s+(.*)/);
+    if(heading){
+      const depth=heading[1].length;
+      if(depth===1&&!title){title=cleanText(heading[2]);return}
+      if(depth<=2){pushBranch(heading[2]);return}
+      if(!current)pushBranch(heading[2]);
+      else{sub=[shortenText(heading[2],14,120),[]];current[1].push(sub)}
+      return;
+    }
+    if(bullet){
+      const text=bullet[1];
+      if(!current){pushBranch(text);return}
+      if(indent>=4&&sub){sub[1].push([shortenText(text,cap.leafWords,130),[]])}
+      else if(indent>=2){sub=[shortenText(text,cap.leafWords,130),[]];current[1].push(sub)}
+      else{sub=[shortenText(text,cap.leafWords,130),[]];current[1].push(sub)}
+      return;
+    }
+    if(numbered&&indent<4){pushBranch(numbered[1]);return}
+    // plain line
+    if(!title&&!branches.length&&trimmed.length<=90&&!/[.!?]$/.test(trimmed)){title=cleanText(trimmed);return}
+    if(!current){pushBranch(trimmed);return}
+    const colon=trimmed.match(/^([^:：]{2,60})[:：]\s*(.+)/);
+    if(colon&&trimmed.length>70){
+      const b=pushBranch(colon[1]);
+      splitSentences(colon[2]).slice(0,cap.leaves).forEach(s=>b[1].push([shortenText(s,cap.leafWords,130),[]]));
+      return;
+    }
+    if(sub&&sub[1].length<cap.leaves)sub[1].push([shortenText(trimmed,cap.leafWords,130),[]]);
+    else if(current[1].length<cap.leaves+2){sub=[shortenText(trimmed,cap.leafWords,130),[]];current[1].push(sub)}
+  });
+  branches=branches.slice(0,cap.branches).map(b=>[b[0],b[1].slice(0,cap.leaves+3)]);
+  if(!title)title=branches.length?branches[0][0]:"Sơ đồ từ văn bản";
+  // if first branch duplicates title and has children, promote children
+  if(branches.length===1&&stripAccents(branches[0][0])===stripAccents(title)&&branches[0][1].length)
+    branches=branches[0][1].map(c=>[c[0],c[1]||[]]);
+  return{title,tree:[title,branches],mode:"dàn ý / gạch đầu dòng"};
+}
+
+function parseParagraphTree(blocks,cap){
+  let title="";
+  const paras=blocks.map(b=>cleanText(b)).filter(Boolean);
+  if(paras.length>1&&paras[0].length<=90&&splitSentences(paras[0]).length<=1&&!/[.!?]$/.test(paras[0]))
+    title=paras.shift();
+  const freq=wordFreq(paras.join(" "));
+  let chosen=paras.map((p,i)=>({p,i,score:sentenceScore(splitSentences(p)[0]||p,freq,i,paras.length)+Math.min(6,p.length/120)}));
+  let truncated=0;
+  if(chosen.length>cap.branches){
+    truncated=chosen.length-cap.branches;
+    chosen=[...chosen].sort((a,b)=>b.score-a.score).slice(0,cap.branches).sort((a,b)=>a.i-b.i);
+  }
+  const branches=chosen.map(({p})=>{
+    const colon=p.match(/^([^:：.!?]{2,60})[:：]\s*(.+)/);
+    const sentences=splitSentences(colon?colon[2]:p);
+    let branchTitle,leafSentences;
+    if(colon){branchTitle=shortenText(colon[1],10,90);leafSentences=sentences}
+    else if(sentences.length){branchTitle=shortenText(sentences[0],9,90);leafSentences=sentences.slice(1)}
+    else{branchTitle=shortenText(p,9,90);leafSentences=[]}
+    let leaves=leafSentences.slice(0,cap.leaves).map(s=>[shortenText(s,cap.leafWords,135),[]]);
+    if(!leaves.length){
+      const clauses=clausesOf(colon?colon[2]:p).filter(c=>stripAccents(c)!==stripAccents(branchTitle));
+      leaves=clauses.slice(0,cap.leaves).map(c=>[shortenText(c,cap.leafWords,135),[]]);
+    }
+    return[branchTitle,leaves];
+  }).filter(b=>b[0]);
+  if(!title){
+    const first=splitSentences(paras[0]||"")[0]||paras[0]||"Sơ đồ từ văn bản";
+    title=shortenText(first,8,80);
+  }
+  return{title,tree:[title,branches],mode:"đoạn văn",truncated};
+}
+
+function parseSentenceTree(text,cap){
+  const sentences=splitSentences(text);
+  if(sentences.length<3){
+    const clauses=clausesOf(text);
+    const items=(clauses.length>=3?clauses:sentences);
+    const title=shortenText(items[0]||text,8,80);
+    return{title,tree:[title,items.slice(1,cap.branches+1).map(s=>[shortenText(s,cap.leafWords,120),[]])],mode:"câu chính"};
+  }
+  const freq=wordFreq(text);
+  const scored=sentences.map((s,i)=>({s,i,score:sentenceScore(s,freq,i,sentences.length)}));
+  const branchCount=clamp(Math.round(Math.sqrt(sentences.length)*1.4),3,cap.branches);
+  const picked=[];
+  [...scored].sort((a,b)=>b.score-a.score).forEach(cand=>{
+    if(picked.length>=branchCount)return;
+    const overlap=picked.some(p=>{
+      const a=new Set(stripAccents(p.s).split(/\s+/)),b=stripAccents(cand.s).split(/\s+/);
+      return b.filter(w=>a.has(w)&&w.length>=4).length>=6;
+    });
+    if(!overlap||picked.length<3)picked.push(cand);
+  });
+  picked.sort((a,b)=>a.i-b.i);
+  const pickedIdx=new Set(picked.map(p=>p.i));
+  const branches=picked.map(p=>[shortenText(p.s,10,100),[]]);
+  sentences.forEach((s,i)=>{
+    if(pickedIdx.has(i))return;
+    let best=0,bestScore=-1;
+    picked.forEach((p,bi)=>{
+      const pWords=new Set(stripAccents(p.s).replace(/[^a-z0-9\s]/g," ").split(/\s+/));
+      const overlap=stripAccents(s).replace(/[^a-z0-9\s]/g," ").split(/\s+/)
+        .filter(w=>w.length>=3&&pWords.has(w)&&!VN_STOP.has(w)).length;
+      const proximity=Math.max(0,3-Math.abs(i-p.i));
+      if(overlap+proximity*.4>bestScore){bestScore=overlap+proximity*.4;best=bi}
+    });
+    if(branches[best][1].length<cap.leaves)branches[best][1].push([shortenText(s,cap.leafWords,135),[]]);
+  });
+  const title=shortenText(sentences[0],8,80);
+  return{title,tree:[title,branches],mode:"câu chính (tự gom ý)"};
+}
+
+function parseTextToTree(raw,detail="detailed"){
+  const text=String(raw||"").trim();
+  if(text.length<20)return null;
+  const cap=detail==="compact"?{branches:7,leaves:3,leafWords:13}:{branches:12,leaves:6,leafWords:20};
+  const lines=text.split(/\r?\n/);
+  const structured=lines.filter(l=>/^\s*(#{1,6}\s|[-*+•]\s|\d+[.)]\s)/.test(l)).length;
+  const headings=lines.filter(l=>/^\s*#{1,6}\s/.test(l)).length;
+  let result;
+  if(structured>=4||(headings>=1&&structured>=2))result=parseOutlineTree(lines,cap);
+  else{
+    const blocks=text.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+    const lineBlocks=lines.map(l=>l.trim()).filter(Boolean);
+    if(blocks.length>=3)result=parseParagraphTree(blocks,cap);
+    else if(lineBlocks.length>=5&&lineBlocks.filter(l=>l.length>40).length>=4)result=parseParagraphTree(lineBlocks,cap);
+    else result=parseSentenceTree(text,cap);
+  }
+  if(!result.tree[1]||!result.tree[1].length)return null;
+  result.stats={branches:result.tree[1].length,nodes:countTree(result.tree),mode:result.mode,truncated:result.truncated||0};
+  return result;
+}
+
+const SAMPLE_TEXT=`Kế hoạch học tiếng Anh trong 90 ngày
+
+Mục tiêu: Sau 90 ngày, tôi muốn giao tiếp tự tin trong các tình huống hằng ngày và đọc hiểu tài liệu công việc cơ bản. Tôi sẽ đo tiến bộ bằng bài kiểm tra nghe nói mỗi hai tuần.
+
+Từ vựng: Mỗi ngày học 15 từ mới theo chủ đề và ôn lại bằng thẻ ghi nhớ. Ưu tiên từ vựng về công việc, du lịch và đời sống. Cuối tuần tổng hợp lại những từ hay quên để học lại.
+
+Nghe và nói: Nghe podcast tiếng Anh 20 phút mỗi sáng và nói theo để luyện phát âm. Ba buổi tối mỗi tuần, tôi luyện hội thoại với bạn học hoặc ứng dụng AI. Ghi âm giọng nói để tự nghe và sửa lỗi.
+
+Ngữ pháp và viết: Học chắc các thì cơ bản và cấu trúc câu thông dụng. Mỗi ngày viết một đoạn ngắn 80 đến 100 từ về ngày của mình. Nhờ người giỏi hơn hoặc công cụ AI sửa lỗi và ghi lại mẫu câu hay.
+
+Duy trì động lực: Chia mục tiêu lớn thành nhiệm vụ nhỏ mỗi ngày để không bị quá tải. Tự thưởng khi hoàn thành đủ bảy ngày liên tiếp. Nếu bỏ lỡ một buổi, học bù vào hôm sau thay vì bỏ cuộc.`;
+
+let textDetail="detailed",lastParsed=null,previewTimer=null;
+function renderTextPreview(){
+  const raw=$("#pasteText").value;
+  $("#charCount").textContent=raw.length.toLocaleString("vi-VN")+" ký tự";
+  lastParsed=parseTextToTree(raw,textDetail);
+  const btn=$("#createFromTextBtn");
+  if(!lastParsed){
+    btn.disabled=true;
+    $("#previewStats").textContent=raw.trim().length<20
+      ?"Dán văn bản để xem app sẽ chia nhánh thế nào."
+      :"Văn bản còn ngắn hoặc chưa đủ ý để chia nhánh. Hãy dán thêm nội dung.";
+    $("#previewTree").innerHTML=`<div class="preview-empty">🌱 Ý trung tâm sẽ lấy từ tiêu đề hoặc câu đầu tiên.<br>🌿 Mỗi đoạn văn / mục dàn ý thành một nhánh chính.<br>🍃 Các câu quan trọng thành ý phụ.</div>`;
+    return;
+  }
+  btn.disabled=false;
+  if(!$("#textTitle").dataset.touched)$("#textTitle").value=lastParsed.title;
+  const st=lastParsed.stats;
+  $("#previewStats").innerHTML=`Nhận diện dạng <b>${esc(st.mode)}</b> · <b>${st.branches} nhánh chính</b> · tổng <b>${st.nodes} ý</b>`+
+    (st.truncated?`<br>Đã chọn ${st.branches} đoạn quan trọng nhất, bỏ qua ${st.truncated} đoạn phụ (chọn "Chi tiết" để lấy nhiều hơn).`:"");
+  const renderKids=kids=>kids&&kids.length?`<ul>${kids.map(k=>
+    `<li><span class="${k[1]&&k[1].length?"pv-branch":""}">${esc(k[0])}</span>${renderKids(k[1])}</li>`).join("")}</ul>`:"";
+  $("#previewTree").innerHTML=`<div class="pv-root">🧠 ${esc($("#textTitle").value.trim()||lastParsed.title)}</div>`+renderKids(lastParsed.tree[1]);
+}
+function openTextModal(prefill=""){
+  closeLibrary();
+  if(prefill){$("#pasteText").value=prefill;delete $("#textTitle").dataset.touched;$("#textTitle").value=""}
+  $("#textModal").classList.add("open");
+  renderTextPreview();
+  setTimeout(()=>$("#pasteText").focus(),80);
+}
+function closeTextModal(){$("#textModal").classList.remove("open")}
+function createMapFromText(){
+  if(!lastParsed)return;
+  const title=$("#textTitle").value.trim()||lastParsed.title;
+  const tree=[title,lastParsed.tree[1]];
+  const m=buildFromTree(tree,title);
+  let t=m.title,i=2;
+  while(state.maps.some(x=>x.title===t))t=`${m.title} (${i++})`;
+  m.title=t;
+  m.nodes[m.rootId].note="Văn bản gốc:\n"+$("#pasteText").value.trim().slice(0,4000);
+  state.maps.unshift(m);switchMap(m.id);closeTextModal();
+  toast(`Đã tạo mindmap “${title}” với ${lastParsed.stats.nodes} ý`);
+}
+$("#textMapBtn").addEventListener("click",()=>openTextModal());
+$("#openTextBtn").addEventListener("click",()=>openTextModal());
+$("#textClose").addEventListener("click",closeTextModal);
+$("#textCancel").addEventListener("click",closeTextModal);
+$("#textModal").addEventListener("click",e=>{if(e.target.id==="textModal")closeTextModal()});
+$("#pasteText").addEventListener("input",()=>{
+  clearTimeout(previewTimer);previewTimer=setTimeout(renderTextPreview,220);
+});
+$("#pasteText").addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();createMapFromText()}
+  if(e.key==="Escape")closeTextModal();
+});
+$("#textTitle").addEventListener("input",e=>{e.target.dataset.touched="1";renderTextPreview()});
+$("#detailSeg").addEventListener("click",e=>{
+  const b=e.target.closest("[data-detail]");if(!b)return;
+  textDetail=b.dataset.detail;
+  $$("#detailSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  renderTextPreview();
+});
+$("#sampleTextBtn").addEventListener("click",()=>{
+  $("#pasteText").value=SAMPLE_TEXT;delete $("#textTitle").dataset.touched;$("#textTitle").value="";
+  renderTextPreview();
+});
+$("#clearTextBtn").addEventListener("click",()=>{
+  $("#pasteText").value="";$("#textTitle").value="";delete $("#textTitle").dataset.touched;
+  renderTextPreview();$("#pasteText").focus();
+});
+$("#createFromTextBtn").addEventListener("click",createMapFromText);
+document.addEventListener("paste",e=>{
+  const tag=document.activeElement?.tagName;
+  if(tag==="INPUT"||tag==="TEXTAREA"||document.activeElement?.isContentEditable)return;
+  if($("#textModal").classList.contains("open")||editingId)return;
+  const text=e.clipboardData?.getData("text")||"";
+  if(text.trim().length>=40){e.preventDefault();openTextModal(text)}
+});
+
 
 /* ---------- search ---------- */
 function doSearch(q){

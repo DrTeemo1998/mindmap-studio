@@ -12,6 +12,7 @@ Dữ liệu lưu ngay trên thiết bị của bạn (localStorage), không cầ
 - Thêm ý con (`Tab`), ý ngang (`Enter`), sửa tại chỗ (nhấp đúp / `F2`), xóa (`Delete`), thu gọn (`Space`), điều hướng bằng phím mũi tên.
 - Kéo thả một ý lên ý khác để chuyển nhánh; kéo ra chỗ trống để đặt vị trí tự do.
 - Nhiều sơ đồ trong thư viện, 6 mẫu sẵn: trống, kế hoạch dự án, học một chủ đề, brainstorm, SWOT, kế hoạch cá nhân.
+- **Dán văn bản → tạo mindmap**: bấm **Từ văn bản** (hoặc dán thẳng Ctrl+V khi đang ở canvas), dán bài viết/ghi chú/dàn ý, xem trước cấu trúc rồi tạo sơ đồ; app tự nhận diện tiêu đề, ý chính theo đoạn văn hoặc dàn ý gạch đầu dòng, ý phụ từ các câu quan trọng. Có mức Gọn/Chi tiết và văn bản mẫu để thử. Xử lý ngay trên thiết bị, văn bản gốc được lưu vào ghi chú của ý trung tâm.
 - **Kho 1.000 chủ đề** (20 nhóm × 50 chủ đề) trong Thư viện: tìm kiếm, lọc theo nhóm, chọn ngẫu nhiên, bấm một chủ đề để tạo ngay sơ đồ với nhánh gợi ý sẵn. Dữ liệu ở `topics.js`, danh sách đầy đủ ở `danh-sach-1000-chu-de.md`.
 - Chi tiết từng ý: màu nhánh, biểu tượng, ghi chú, liên kết, đánh dấu hoàn thành.
 - Tìm kiếm ý tưởng (`Ctrl K`), hoàn tác/làm lại (`Ctrl Z` / `Ctrl Shift Z`), nhân bản nhánh (`Ctrl D`).

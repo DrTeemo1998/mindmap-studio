@@ -1,6 +1,6 @@
 /* Mindmap Studio service worker — offline app shell */
-const CACHE = "mindmap-studio-v2";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "mindmap-studio-v3";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./topics.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

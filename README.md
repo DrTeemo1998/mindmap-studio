@@ -19,7 +19,7 @@ Dữ liệu lưu ngay trên thiết bị của bạn (localStorage), không cầ
 - Chi tiết từng ý: màu nhánh, biểu tượng, ghi chú, liên kết, đánh dấu hoàn thành.
 - Tìm kiếm ý tưởng (`Ctrl K`), hoàn tác/làm lại (`Ctrl Z` / `Ctrl Shift Z`), nhân bản nhánh (`Ctrl D`).
 - Xuất ảnh PNG chất lượng cao, SVG vector, Markdown dàn ý, JSON sao lưu; nhập lại JSON/Markdown.
-- Xuất **Office có thu gọn / mở rộng**: Word (`.docx`) theo cấp tiêu đề Heading 1–6 (bấm mũi tên ở tiêu đề hoặc dùng Navigation Pane để thu gọn nhánh) và Excel (`.xlsx`) theo nhóm dòng outline (bấm nút `−` / `+` ở lề trái), kèm cột ghi chú và liên kết.
+- Xuất **Office có thu gọn / mở rộng**: Word (`.docx`) theo cấp tiêu đề Heading 1–6 (bấm mũi tên ở tiêu đề hoặc dùng Navigation Pane để thu gọn nhánh) và Excel (`.xlsx`) theo nhóm dòng outline (bấm nút `−` / `+` ở lề trái), kèm cột ghi chú và liên kết; PowerPoint (`.pptx`) chứa ảnh mindmap PNG trong suốt (không nền) trên slide 16:9 để đặt lên mẫu slide của bạn. Cũng có xuất riêng ảnh PNG trong suốt.
 - Giao diện sáng/tối, tối ưu điện thoại, cài được lên màn hình chính (PWA).
 
 ## Lưu ý dữ liệu

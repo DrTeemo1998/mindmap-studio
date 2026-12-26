@@ -382,7 +382,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.0.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -408,7 +408,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.0 ================= */
+/* ================= Mindmap Studio v1.0.1 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const PALETTE=["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"];
@@ -716,8 +716,9 @@ function bounds(){
 }
 function fitView(instant=false){
   const b=bounds(),r=stage.getBoundingClientRect();
-  const k=clamp(Math.min((r.width-70)/Math.max(b.w,1),(r.height-110)/Math.max(b.h,1)),.18,1.25);
-  viewTarget={x:r.width/2-b.cx*k,y:r.height/2-b.cy*k,k};
+  // leave room for the floating action bar (top) and status/minimap (bottom)
+  const k=clamp(Math.min((r.width-90)/Math.max(b.w,1),(r.height-185)/Math.max(b.h,1)),.18,1.15);
+  viewTarget={x:r.width/2-b.cx*k,y:(r.height-38)/2-b.cy*k,k};
   if(instant)view={...viewTarget};
   requestRender();
 }

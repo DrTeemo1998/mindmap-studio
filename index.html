@@ -334,6 +334,28 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .text-actions .btn:disabled{opacity:.45;pointer-events:none}
 @media (max-width:760px){.text-cols{grid-template-columns:1fr;overflow-y:auto}.text-panel{padding:16px;max-height:94dvh}
   #pasteText{min-height:170px;flex:none}.text-preview{max-height:240px}}
+
+#nodeActions.kb{box-shadow:0 0 0 2.5px var(--accent),var(--shadow)}
+#nodeActions button{position:relative}
+#nodeActions button .key{position:absolute;top:2px;right:4px;font-size:9px;font-weight:800;color:var(--muted);
+  border:1px solid var(--border);border-radius:4px;padding:0 3px;line-height:1.5;background:rgba(127,132,165,.12)}
+#nodeActions button.kb-focus{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;transform:translateY(-2px) scale(1.05)}
+#nodeActions button.kb-focus .key{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.18)}
+#helpModal{position:fixed;inset:0;z-index:84;display:grid;grid-template-columns:minmax(0,620px);place-items:center;justify-content:center;padding:18px;
+  background:rgba(15,17,32,.48);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:.3s var(--ease)}
+#helpModal.open{opacity:1;pointer-events:auto}
+.help-panel{width:100%;min-width:0;max-height:88dvh;overflow-y:auto;background:var(--surface-solid);
+  border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);padding:22px;
+  transform:translateY(18px) scale(.97);transition:.38s var(--ease)}
+#helpModal.open .help-panel{transform:none}
+.help-panel h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.help-panel .sub{color:var(--muted);font-size:13.5px;margin:4px 0 14px;line-height:1.55}
+.help-group{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
+.help-row{display:flex;align-items:center;gap:10px;padding:6.5px 4px;border-bottom:1px solid var(--border);font-size:14px}
+.help-row:last-child{border-bottom:0}
+.help-row .keys{margin-left:auto;display:flex;gap:4px;flex:none}
+.help-row kbd{border:1px solid var(--border);border-bottom-width:2.5px;border-radius:6px;padding:2px 8px;
+  font-family:inherit;font-size:12px;font-weight:700;background:rgba(127,132,165,.12);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
@@ -388,6 +410,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <button class="icon-btn" id="undoBtn" aria-label="Hoàn tác"><svg class="ic"><use href="#i-undo"/></svg><span class="tip">Hoàn tác (Ctrl Z)</span></button>
   <button class="icon-btn" id="redoBtn" aria-label="Làm lại"><svg class="ic"><use href="#i-redo"/></svg><span class="tip">Làm lại (Ctrl Shift Z)</span></button>
   <button class="icon-btn" id="layoutBtn" aria-label="Đổi bố cục"><svg class="ic"><use href="#i-layout"/></svg><span class="tip" id="layoutTip">Bố cục: hai phía</span></button>
+  <button class="icon-btn" id="helpBtn" aria-label="Phím tắt"><svg class="ic"><use href="#i-file"/></svg><span class="tip">Phím tắt (?)</span></button>
   <button class="icon-btn" id="themeBtn" aria-label="Chế độ sáng tối"><svg class="ic"><use id="themeIcon" href="#i-moon"/></svg><span class="tip">Sáng / tối</span></button>
   <button class="btn btn-ghost" id="textMapBtn" title="Dán văn bản, tự tạo mindmap"><svg class="ic"><use href="#i-spark"/></svg><span class="btn-label">Từ văn bản</span></button>
   <div class="menu-wrap">
@@ -414,13 +437,13 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 </main>
 
 <div id="nodeActions" role="toolbar" aria-label="Thao tác với ý tưởng">
-  <button data-act="child"><svg class="ic"><use href="#i-child"/></svg>Ý con</button>
-  <button data-act="sibling"><svg class="ic"><use href="#i-sibling"/></svg>Ý ngang</button>
-  <button data-act="edit"><svg class="ic"><use href="#i-edit"/></svg>Sửa</button>
-  <button data-act="collapse"><svg class="ic"><use id="collapseIcon" href="#i-collapse"/></svg><span id="collapseLabel">Thu gọn</span></button>
-  <button data-act="detail"><svg class="ic"><use href="#i-file"/></svg>Chi tiết</button>
-  <button data-act="copy"><svg class="ic"><use href="#i-copy"/></svg>Nhân bản</button>
-  <button data-act="delete" class="danger"><svg class="ic"><use href="#i-trash"/></svg>Xóa</button>
+  <button data-act="child" aria-keyshortcuts="1"><svg class="ic"><use href="#i-child"/></svg>Ý con<span class="key">1</span></button>
+  <button data-act="sibling" aria-keyshortcuts="2"><svg class="ic"><use href="#i-sibling"/></svg>Ý ngang<span class="key">2</span></button>
+  <button data-act="edit" aria-keyshortcuts="3"><svg class="ic"><use href="#i-edit"/></svg>Sửa<span class="key">3</span></button>
+  <button data-act="collapse" aria-keyshortcuts="4"><svg class="ic"><use id="collapseIcon" href="#i-collapse"/></svg><span id="collapseLabel">Thu gọn</span><span class="key">4</span></button>
+  <button data-act="detail" aria-keyshortcuts="5"><svg class="ic"><use href="#i-file"/></svg>Chi tiết<span class="key">5</span></button>
+  <button data-act="copy" aria-keyshortcuts="6"><svg class="ic"><use href="#i-copy"/></svg>Nhân bản<span class="key">6</span></button>
+  <button data-act="delete" aria-keyshortcuts="7" class="danger"><svg class="ic"><use href="#i-trash"/></svg>Xóa<span class="key">7</span></button>
 </div>
 
 <div class="zoom-box">
@@ -437,9 +460,9 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <div class="hint" id="hint">
   <button id="hintClose" aria-label="Đóng gợi ý">✕</button>
   <b>Mẹo nhanh</b><br>
-  <kbd>Tab</kbd> thêm ý con · <kbd>Enter</kbd> ý ngang<br>
-  Nhấp đúp để sửa · Kéo thả để chuyển nhánh<br>
-  Cuộn để phóng to · Kéo nền để di chuyển
+  <kbd>O</kbd> bật tùy chọn · <kbd>←</kbd><kbd>→</kbd> chọn · <kbd>Enter</kbd> xác nhận<br>
+  <kbd>Tab</kbd> thêm ý con · <kbd>Enter</kbd> ý ngang · <kbd>I</kbd> chi tiết<br>
+  <kbd>?</kbd> xem tất cả phím tắt · Kéo nền để di chuyển
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -463,7 +486,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.2.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.3.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -540,12 +563,47 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   </div>
 </div>
 
+
+<div id="helpModal" role="dialog" aria-modal="true" aria-label="Danh sách phím tắt">
+  <div class="help-panel">
+    <div class="drawer-head">
+      <div><h2>⌨️ Phím tắt</h2>
+      <p class="sub">Làm việc hoàn toàn bằng bàn phím, không cần chuột trái: dùng phím mũi tên để chọn ý, nhấn <b>O</b> để bật thanh tùy chọn, rồi chọn và xác nhận.</p></div>
+      <button class="icon-btn" id="helpClose" aria-label="Đóng phím tắt"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="help-group">Thanh tùy chọn (thay chuột trái)</div>
+    <div class="help-row">Bật / tắt thanh tùy chọn của ý đang chọn<span class="keys"><kbd>O</kbd></span></div>
+    <div class="help-row">Di chuyển lựa chọn trong thanh tùy chọn<span class="keys"><kbd>←</kbd><kbd>→</kbd></span></div>
+    <div class="help-row">Xác nhận lựa chọn<span class="keys"><kbd>Enter</kbd></span></div>
+    <div class="help-row">Chọn nhanh theo số (Ý con, Ý ngang, Sửa, Thu gọn, Chi tiết, Nhân bản, Xóa)<span class="keys"><kbd>1</kbd>–<kbd>7</kbd></span></div>
+    <div class="help-row">Mở / đóng bảng chi tiết (màu, biểu tượng, ghi chú)<span class="keys"><kbd>I</kbd></span></div>
+    <div class="help-row">Thoát thanh tùy chọn / đóng bảng<span class="keys"><kbd>Esc</kbd></span></div>
+    <div class="help-group">Chỉnh sửa sơ đồ</div>
+    <div class="help-row">Di chuyển giữa các ý<span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
+    <div class="help-row">Thêm ý con<span class="keys"><kbd>Tab</kbd></span></div>
+    <div class="help-row">Thêm ý ngang<span class="keys"><kbd>Enter</kbd></span></div>
+    <div class="help-row">Sửa nội dung ý<span class="keys"><kbd>F2</kbd></span></div>
+    <div class="help-row">Thu gọn / mở nhánh<span class="keys"><kbd>Space</kbd></span></div>
+    <div class="help-row">Xóa ý<span class="keys"><kbd>Delete</kbd></span></div>
+    <div class="help-row">Nhân bản nhánh<span class="keys"><kbd>Ctrl</kbd><kbd>D</kbd></span></div>
+    <div class="help-row">Hoàn tác / làm lại<span class="keys"><kbd>Ctrl</kbd><kbd>Z</kbd></span></div>
+    <div class="help-group">Mở nhanh</div>
+    <div class="help-row">Tìm ý tưởng<span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
+    <div class="help-row">Dán văn bản → tạo mindmap<span class="keys"><kbd>V</kbd></span></div>
+    <div class="help-row">Kho 1.000 chủ đề<span class="keys"><kbd>T</kbd></span></div>
+    <div class="help-row">Thư viện sơ đồ<span class="keys"><kbd>L</kbd></span></div>
+    <div class="help-row">Menu xuất file<span class="keys"><kbd>E</kbd></span></div>
+    <div class="help-row">Vừa màn hình<span class="keys"><kbd>F</kbd></span></div>
+    <div class="help-row">Bảng phím tắt này<span class="keys"><kbd>?</kbd></span></div>
+  </div>
+</div>
+
 <div id="toast"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.2.0 ================= */
+/* ================= Mindmap Studio v1.3.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const PALETTE=["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"];
@@ -1141,18 +1199,66 @@ stage.addEventListener("wheel",e=>{
 },{passive:false});
 stage.addEventListener("dblclick",e=>{if(!e.target.closest(".node"))addChild(map().rootId)});
 
+
+/* ---------- keyboard options bar (press O instead of left-click) ---------- */
+let optionsMode=false,optionsIndex=0;
+const optionButtons=()=>$$("#nodeActions button[data-act]");
+function syncOptionsFocus(){
+  const bar=$("#nodeActions");
+  bar.classList.toggle("kb",optionsMode);
+  optionButtons().forEach((b,i)=>b.classList.toggle("kb-focus",optionsMode&&i===optionsIndex));
+}
+function setOptionsMode(on){
+  optionsMode=!!on;
+  if(optionsMode)optionsIndex=clamp(optionsIndex,0,optionButtons().length-1);
+  syncOptionsFocus();positionNodeActions();
+  if(optionsMode)toast("Thanh tùy chọn: ← → để chọn, Enter để xác nhận, 1–7 chọn nhanh, Esc để thoát");
+}
+function runNodeAction(act){
+  setOptionsMode(false);
+  if(act==="child")addChild();else if(act==="sibling")addSibling();
+  else if(act==="edit")startEdit(selectedId);
+  else if(act==="collapse")toggleCollapse();
+  else if(act==="copy")duplicateNode();else if(act==="delete")deleteNode();
+  else if(act==="detail"){$("#inspector").classList.add("open");syncInspector()}
+}
+function openHelp(){$("#helpModal").classList.add("open")}
+function closeHelp(){$("#helpModal").classList.remove("open")}
+$("#helpBtn").addEventListener("click",openHelp);
+$("#helpClose").addEventListener("click",closeHelp);
+$("#helpModal").addEventListener("click",e=>{if(e.target.id==="helpModal")closeHelp()});
+
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown",e=>{
   const tag=document.activeElement?.tagName;
   const typing=tag==="INPUT"||tag==="TEXTAREA"||document.activeElement?.isContentEditable;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#searchInput").focus();$("#searchInput").select();return}
   if(typing)return;
-  const k=e.key;
-  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo()}
-  else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==="y"){e.preventDefault();redo()}
-  else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==="d"){e.preventDefault();duplicateNode()}
-  else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==="s"){e.preventDefault();exportJSON()}
+  const k=e.key,lower=k.toLowerCase();
+  // help modal captures Escape / ?
+  if($("#helpModal").classList.contains("open")){
+    if(k==="Escape"||k==="?"){e.preventDefault();closeHelp()}
+    return;
+  }
+  // options bar keyboard mode: O opens it instead of left-clicking
+  if(optionsMode&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const btns=optionButtons();
+    if(k==="ArrowRight"||k==="ArrowDown"||k==="Tab"){e.preventDefault();
+      optionsIndex=(optionsIndex+(e.shiftKey?-1:1)+btns.length)%btns.length;syncOptionsFocus();return}
+    if(k==="ArrowLeft"||k==="ArrowUp"){e.preventDefault();
+      optionsIndex=(optionsIndex-1+btns.length)%btns.length;syncOptionsFocus();return}
+    if(k==="Home"){e.preventDefault();optionsIndex=0;syncOptionsFocus();return}
+    if(k==="End"){e.preventDefault();optionsIndex=btns.length-1;syncOptionsFocus();return}
+    if(k==="Enter"||k===" "){e.preventDefault();runNodeAction(btns[optionsIndex].dataset.act);return}
+    if(/^[1-7]$/.test(k)){e.preventDefault();runNodeAction(btns[Number(k)-1].dataset.act);return}
+    if(k==="Escape"||lower==="o"){e.preventDefault();setOptionsMode(false);return}
+  }
+  if((e.ctrlKey||e.metaKey)&&lower==="z"){e.preventDefault();e.shiftKey?redo():undo()}
+  else if((e.ctrlKey||e.metaKey)&&lower==="y"){e.preventDefault();redo()}
+  else if((e.ctrlKey||e.metaKey)&&lower==="d"){e.preventDefault();duplicateNode()}
+  else if((e.ctrlKey||e.metaKey)&&lower==="s"){e.preventDefault();exportJSON()}
   else if((e.ctrlKey||e.metaKey)&&k==="0"){e.preventDefault();fitView()}
+  else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(k==="Tab"){e.preventDefault();addChild()}
   else if(k==="Enter"){e.preventDefault();addSibling()}
   else if(k==="F2"){e.preventDefault();startEdit(selectedId)}
@@ -1161,6 +1267,15 @@ document.addEventListener("keydown",e=>{
   else if(k.startsWith("Arrow")){e.preventDefault();navigate(k)}
   else if(k==="+"||k==="=")zoomAt(innerWidth/2,innerHeight/2,1.2);
   else if(k==="-")zoomAt(innerWidth/2,innerHeight/2,1/1.2);
+  else if(lower==="o"){e.preventDefault();setOptionsMode(true)}
+  else if(lower==="i"){e.preventDefault();$("#inspector").classList.toggle("open");syncInspector()}
+  else if(k==="?"){e.preventDefault();openHelp()}
+  else if(lower==="v"){e.preventDefault();openTextModal()}
+  else if(lower==="t"){e.preventDefault();openTopics()}
+  else if(lower==="l"){e.preventDefault();
+    $("#library").classList.contains("open")?closeLibrary():openLibrary()}
+  else if(lower==="e"){e.preventDefault();$("#exportMenu").classList.toggle("open")}
+  else if(lower==="f"){e.preventDefault();fitView()}
   else if(k==="Escape"){$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics();closeTextModal()}
 });
 function navigate(key){
@@ -1229,12 +1344,7 @@ function buildInspectorControls(){
 }
 $("#nodeActions").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  const a=b.dataset.act;
-  if(a==="child")addChild();else if(a==="sibling")addSibling();
-  else if(a==="edit")startEdit(selectedId);
-  else if(a==="collapse")toggleCollapse();
-  else if(a==="copy")duplicateNode();else if(a==="delete")deleteNode();
-  else if(a==="detail"){$("#inspector").classList.add("open");syncInspector()}
+  runNodeAction(b.dataset.act);
 });
 // long-press / right-click a node opens inspector; click selects (already), second click opens
 let lastNodeClick={id:null,t:0};
@@ -1863,7 +1973,7 @@ $("#themeBtn").addEventListener("click",()=>{
 });
 $("#mapTitle").addEventListener("input",e=>{map().title=e.target.value;touch();updateStatus()});
 $("#mapTitle").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
-$("#hintClose").addEventListener("click",()=>{$("#hint").classList.add("hidden");state.hintSeen=true;save()});
+$("#hintClose").addEventListener("click",()=>{$("#hint").classList.add("hidden");state.hintSeen=true;state.hintV3=true;save()});
 
 /* ---------- toast ---------- */
 let toastTimer=null,toastActionFn=null;
@@ -1881,7 +1991,7 @@ $("#toastAction").addEventListener("click",()=>{$("#toast").classList.remove("op
 function init(){
   applyTheme();
   $("#layoutTip").textContent="Bố cục: "+(state.layout==="both"?"hai phía":"một phía phải");
-  if(state.hintSeen)$("#hint").classList.add("hidden");
+  if(state.hintSeen&&state.hintV3)$("#hint").classList.add("hidden");
   $("#mapTitle").value=map().title;
   buildInspectorControls();buildTemplates();renderLibrary();syncUndoBtns();
   relayout(false);fitView(true);select(map().rootId);syncInspector();

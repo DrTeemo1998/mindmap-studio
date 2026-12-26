@@ -12,12 +12,14 @@ Dữ liệu lưu ngay trên thiết bị của bạn (localStorage), không cầ
 - Thêm ý con (`Tab`), ý ngang (`Enter`), sửa tại chỗ (nhấp đúp, hoặc `F2` rồi phím `3`), xóa (`Delete`), thu gọn (`Space`), điều hướng bằng phím mũi tên.
 - **Bật/tắt thanh tùy chọn bằng phím `F2`** (phím `O` cũng dùng được) thay vì ấn chuột trái: `←`/`→` chọn, `Enter` xác nhận, phím `1`–`7` chọn nhanh; `I` mở bảng chi tiết, `V` dán văn bản, `T` kho chủ đề, `L` thư viện, `E` menu xuất, `F` vừa màn hình, `?` xem tất cả phím tắt.
 - Kéo thả một ý lên ý khác để chuyển nhánh; kéo ra chỗ trống để đặt vị trí tự do.
-- Nhiều sơ đồ trong thư viện, 6 mẫu sẵn: trống, kế hoạch dự án, học một chủ đề, brainstorm, SWOT, kế hoạch cá nhân.
+- Nhiều sơ đồ trong thư viện, 14 mẫu sẵn: trống, kế hoạch dự án, học một chủ đề, brainstorm, SWOT, kế hoạch cá nhân, kế hoạch tuần, ra quyết định, giải quyết vấn đề, đọc sách, thuyết trình, du lịch, kinh doanh nhỏ, học ngoại ngữ.
 - **Dán văn bản → tạo mindmap**: bấm **Từ văn bản** (hoặc dán thẳng Ctrl+V khi đang ở canvas), dán bài viết/ghi chú/dàn ý, xem trước cấu trúc rồi tạo sơ đồ; app tự nhận diện tiêu đề, ý chính theo đoạn văn hoặc dàn ý gạch đầu dòng, ý phụ từ các câu quan trọng. Có mức Gọn/Chi tiết và văn bản mẫu để thử. Xử lý ngay trên thiết bị, văn bản gốc được lưu vào ghi chú của ý trung tâm.
-- **Kho 1.000 chủ đề** (20 nhóm × 50 chủ đề) trong Thư viện: tìm kiếm, lọc theo nhóm, chọn ngẫu nhiên, bấm một chủ đề để tạo ngay sơ đồ với nhánh gợi ý sẵn. Dữ liệu ở `topics.js`, danh sách đầy đủ ở `danh-sach-1000-chu-de.md`.
+- **Kho 2.000 chủ đề** (40 nhóm × 50 chủ đề) trong Thư viện: tìm kiếm, lọc theo nhóm, chọn ngẫu nhiên, bấm một chủ đề để tạo ngay sơ đồ với nhánh gợi ý sẵn. Dữ liệu ở `topics.js`, danh sách đầy đủ ở `danh-sach-1000-chu-de.md`.
+- **16 phong cách mindmap** (nút 🎨 Phong cách hoặc phím `P`): Hiện đại tím hồng, Đại dương, Rừng xanh, Hoàng hôn, Kẹo ngọt pastel, Doanh nghiệp, Tối giản trắng, Giấy cổ điển, Cam năng lượng, Lavender, Mùa xuân, Mùa thu, Neon đêm, Nửa đêm, Cà phê, Cầu vồng — đổi màu nhánh, nền, bo góc, độ dày đường nối; lưu riêng cho từng sơ đồ, có nút phong cách ngẫu nhiên.
 - Chi tiết từng ý: màu nhánh, biểu tượng, ghi chú, liên kết, đánh dấu hoàn thành.
 - Tìm kiếm ý tưởng (`Ctrl K`), hoàn tác/làm lại (`Ctrl Z` / `Ctrl Shift Z`), nhân bản nhánh (`Ctrl D`).
 - Xuất ảnh PNG chất lượng cao, SVG vector, Markdown dàn ý, JSON sao lưu; nhập lại JSON/Markdown.
+- Xuất **Office có thu gọn / mở rộng**: Word (`.docx`) theo cấp tiêu đề Heading 1–6 (bấm mũi tên ở tiêu đề hoặc dùng Navigation Pane để thu gọn nhánh) và Excel (`.xlsx`) theo nhóm dòng outline (bấm nút `−` / `+` ở lề trái), kèm cột ghi chú và liên kết.
 - Giao diện sáng/tối, tối ưu điện thoại, cài được lên màn hình chính (PWA).
 
 ## Lưu ý dữ liệu

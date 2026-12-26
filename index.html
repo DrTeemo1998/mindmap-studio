@@ -16,7 +16,7 @@
   --accent:#7c5cff; --accent2:#ff6b9d; --shadow:0 10px 34px rgba(31,34,64,.14);
   --shadow-sm:0 4px 16px rgba(31,34,64,.12); --grid:rgba(27,30,46,.14);
   --node-bg:#ffffff; --danger:#e5484d; --ok:#1f9d63;
-  --radius:16px; --topbar-h:60px;
+  --radius:16px; --topbar-h:60px; --node-radius:15px; --root-radius:22px;
   --ease:cubic-bezier(.22,1,.36,1);
 }
 html[data-theme="dark"]{
@@ -114,7 +114,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node{position:absolute;left:0;top:0;will-change:transform;user-select:none;-webkit-user-select:none}
 .node-card{
   display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
-  padding:10px 16px;border-radius:15px;background:var(--node-bg);color:var(--text);
+  padding:10px 16px;border-radius:var(--node-radius);background:var(--node-bg);color:var(--text);
   border:1.5px solid var(--border);box-shadow:var(--shadow-sm);
   font-size:14.5px;font-weight:550;line-height:1.35;cursor:pointer;position:relative;
   transition:box-shadow .25s var(--ease),border-color .2s,background .3s;
@@ -128,10 +128,10 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node.flash .node-card{animation:flash 1s var(--ease)}
 @keyframes flash{0%,100%{box-shadow:var(--shadow-sm)}30%{box-shadow:0 0 0 8px color-mix(in srgb,var(--branch,#7c5cff) 45%,transparent)}}
 .node.level-0 .node-card{
-  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:22px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:var(--root-radius);
   font-size:19px;font-weight:800;padding:17px 28px;letter-spacing:-.01em;
   box-shadow:0 16px 38px rgba(124,92,255,.48)}
-.node.level-1 .node-card{background:var(--branch);color:#fff;border:0;font-weight:700;font-size:15.5px;border-radius:17px;padding:12px 20px;
+.node.level-1 .node-card{background:var(--branch);color:#fff;border:0;font-weight:700;font-size:15.5px;border-radius:calc(var(--node-radius) + 2px);padding:12px 20px;
   box-shadow:0 10px 26px color-mix(in srgb,var(--branch) 45%,transparent)}
 .node.level-1.selected .node-card,.node.level-0.selected .node-card{box-shadow:0 0 0 3.5px rgba(255,255,255,.85),0 0 0 7px var(--branch,#7c5cff),0 16px 34px rgba(31,34,64,.3)}
 .node.done .label{text-decoration:line-through;opacity:.55}
@@ -356,6 +356,26 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .help-row .keys{margin-left:auto;display:flex;gap:4px;flex:none}
 .help-row kbd{border:1px solid var(--border);border-bottom-width:2.5px;border-radius:6px;padding:2px 8px;
   font-family:inherit;font-size:12px;font-weight:700;background:rgba(127,132,165,.12);white-space:nowrap}
+
+#stylesModal{position:fixed;inset:0;z-index:83;display:grid;grid-template-columns:minmax(0,860px);place-items:center;justify-content:center;padding:18px;
+  background:rgba(15,17,32,.48);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:.3s var(--ease)}
+#stylesModal.open{opacity:1;pointer-events:auto}
+.styles-panel{width:100%;min-width:0;max-height:88dvh;overflow-y:auto;background:var(--surface-solid);
+  border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);padding:22px;
+  transform:translateY(18px) scale(.97);transition:.38s var(--ease)}
+#stylesModal.open .styles-panel{transform:none}
+.styles-panel h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.styles-panel .sub{color:var(--muted);font-size:13.5px;margin:4px 0 14px;line-height:1.55}
+#styleGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+.style-card{text-align:left;padding:10px;border:1.5px solid var(--border);border-radius:18px;background:var(--surface-solid);
+  transition:.22s var(--ease);display:flex;flex-direction:column;gap:3px}
+.style-card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow-sm)}
+.style-card.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.style-card b{font-size:14px}
+.style-card small{color:var(--muted);font-size:12px}
+.style-preview{position:relative;display:block;height:86px;border-radius:12px;overflow:hidden;margin-bottom:6px;border:1px solid var(--border)}
+.sp-root{position:absolute;left:50%;top:50%;width:44px;height:26px;transform:translate(-50%,-50%);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.sp-branch{position:absolute;width:30%;height:15px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
@@ -412,6 +432,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <button class="icon-btn" id="layoutBtn" aria-label="Đổi bố cục"><svg class="ic"><use href="#i-layout"/></svg><span class="tip" id="layoutTip">Bố cục: hai phía</span></button>
   <button class="icon-btn" id="helpBtn" aria-label="Phím tắt"><svg class="ic"><use href="#i-file"/></svg><span class="tip">Phím tắt (?)</span></button>
   <button class="icon-btn" id="themeBtn" aria-label="Chế độ sáng tối"><svg class="ic"><use id="themeIcon" href="#i-moon"/></svg><span class="tip">Sáng / tối</span></button>
+  <button class="btn btn-ghost" id="stylesBtn" title="Đổi phong cách mindmap (P)">🎨<span class="btn-label">Phong cách</span></button>
   <button class="btn btn-ghost" id="textMapBtn" title="Dán văn bản, tự tạo mindmap"><svg class="ic"><use href="#i-spark"/></svg><span class="btn-label">Từ văn bản</span></button>
   <div class="menu-wrap">
     <button class="btn btn-ghost" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg><span class="btn-label">Xuất</span></button>
@@ -479,7 +500,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <div id="mapList"></div>
   <div class="section-label">Kho chủ đề</div>
   <button class="btn btn-primary" id="openTextBtn" style="justify-content:center;width:100%;margin-bottom:9px">✨ Dán văn bản → tạo mindmap</button>
-  <button class="btn btn-ghost" id="openTopicsBtn" style="justify-content:center;width:100%">📚 Khám phá 1.000 chủ đề</button>
+  <button class="btn btn-ghost" id="openTopicsBtn" style="justify-content:center;width:100%">📚 Khám phá 2.000 chủ đề</button>
+  <button class="btn btn-ghost" id="openStylesBtn" style="justify-content:center;width:100%;margin-top:9px">🎨 16 phong cách mindmap</button>
   <button class="btn btn-ghost" id="randomTopicBtn" style="justify-content:center;width:100%;margin-top:9px">🎲 Tạo sơ đồ từ chủ đề ngẫu nhiên</button>
   <div class="section-label">Bắt đầu từ mẫu</div>
   <div class="template-grid" id="templateGrid"></div>
@@ -488,7 +510,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.4.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.5.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -511,11 +533,24 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 </aside>
 
 
-<div id="topicsModal" role="dialog" aria-modal="true" aria-label="Kho 1.000 chủ đề">
+
+<div id="stylesModal" role="dialog" aria-modal="true" aria-label="Phong cách mindmap">
+  <div class="styles-panel">
+    <div class="drawer-head">
+      <div><h2>🎨 Phong cách mindmap</h2>
+      <p class="sub">16 phong cách: màu nhánh, nền, bo góc và độ dày đường nối. Phong cách áp dụng cho sơ đồ hiện tại và được lưu riêng cho từng sơ đồ.</p></div>
+      <button class="icon-btn" id="stylesClose" aria-label="Đóng phong cách"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="styleGrid"></div>
+    <button class="btn btn-ghost" id="randomStyleBtn" style="justify-content:center;width:100%;margin-top:14px">🎲 Phong cách ngẫu nhiên</button>
+  </div>
+</div>
+
+<div id="topicsModal" role="dialog" aria-modal="true" aria-label="Kho 2.000 chủ đề">
   <div class="topics-panel">
     <div class="drawer-head">
-      <div><h2>📚 Kho 1.000 chủ đề</h2>
-      <p class="sub">20 nhóm chủ đề, mỗi nhóm 50 ý tưởng. Bấm vào một chủ đề để tạo ngay sơ đồ tư duy với các nhánh gợi ý sẵn.</p></div>
+      <div><h2>📚 Kho 2.000 chủ đề</h2>
+      <p class="sub">40 nhóm chủ đề, mỗi nhóm 50 ý tưởng. Bấm vào một chủ đề để tạo ngay sơ đồ tư duy với các nhánh gợi ý sẵn.</p></div>
       <button class="icon-btn" id="topicsClose" aria-label="Đóng kho chủ đề"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <div class="topics-tools">
@@ -592,7 +627,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <div class="help-group">Mở nhanh</div>
     <div class="help-row">Tìm ý tưởng<span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
     <div class="help-row">Dán văn bản → tạo mindmap<span class="keys"><kbd>V</kbd></span></div>
-    <div class="help-row">Kho 1.000 chủ đề<span class="keys"><kbd>T</kbd></span></div>
+    <div class="help-row">Kho 2.000 chủ đề<span class="keys"><kbd>T</kbd></span></div>
+    <div class="help-row">16 phong cách mindmap<span class="keys"><kbd>P</kbd></span></div>
     <div class="help-row">Thư viện sơ đồ<span class="keys"><kbd>L</kbd></span></div>
     <div class="help-row">Menu xuất file<span class="keys"><kbd>E</kbd></span></div>
     <div class="help-row">Vừa màn hình<span class="keys"><kbd>F</kbd></span></div>
@@ -605,10 +641,11 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.4.0 ================= */
+/* ================= Mindmap Studio v1.5.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
-const PALETTE=["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"];
+let currentStyleId="modern",currentLinkW=2.6;
+let PALETTE=["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"];
 const ICONS=["⭐","💡","📌","🎯","🔥","✅","⚠️","❤️","📚","💼","💰","🚀","🧠","📅","👥","❓"];
 const STORE_KEY="mindmap-studio-v1";
 const stage=$("#stage"),world=$("#world"),nodesEl=$("#nodes"),linksEl=$("#links");
@@ -628,7 +665,7 @@ function buildFromTree(tree,title){
   walk(tree,null);
   // assign branch sides + colours
   nodes[root].children.forEach((id,i)=>{nodes[id].side=i%2?"left":"right";nodes[id].color=PALETTE[i%PALETTE.length]});
-  return{id:uid(),title,rootId:root,nodes,created:Date.now(),updated:Date.now(),view:null};
+  return{id:uid(),title,rootId:root,nodes,created:Date.now(),updated:Date.now(),view:null,style:typeof currentStyleId!=="undefined"?currentStyleId:"modern"};
 }
 const TEMPLATES=[
  {key:"blank",emoji:"🌱",name:"Trống",desc:"Bắt đầu từ một ý trung tâm",title:"Sơ đồ mới",tree:["Ý trung tâm",[["Nhánh 1",[["Ý phụ"]]],["Nhánh 2",[["Ý phụ"]]]]]},
@@ -637,6 +674,14 @@ const TEMPLATES=[
  {key:"brainstorm",emoji:"💡",name:"Brainstorm",desc:"Bung ý tưởng không giới hạn",title:"Brainstorm",tree:["Câu hỏi lớn",[["Ý tưởng táo bạo",[["Nếu không có giới hạn?"]]],["Ý tưởng thực tế",[["Làm ngay tuần này"]]],["Góc nhìn khác",[["Người dùng nghĩ gì?"],["Đối thủ làm gì?"]]],["Kết hợp",[["Ghép 2 ý tưởng"]]],["Bước tiếp theo",[["Chọn 1 ý để thử"]]]]]},
  {key:"swot",emoji:"🧭",name:"Phân tích SWOT",desc:"Điểm mạnh, yếu, cơ hội, thách thức",title:"Phân tích SWOT",tree:["Đối tượng phân tích",[["💪 Điểm mạnh",[["Thế mạnh nổi bật"]]],["🩹 Điểm yếu",[["Hạn chế cần cải thiện"]]],["🌤️ Cơ hội",[["Xu hướng thuận lợi"]]],["🌩️ Thách thức",[["Rủi ro bên ngoài"]]]]]},
  {key:"life",emoji:"🌿",name:"Kế hoạch cá nhân",desc:"Công việc, học tập, sức khỏe",title:"Kế hoạch cá nhân",tree:["Kế hoạch của tôi",[["💼 Công việc",[["Mục tiêu quý này"],["Việc quan trọng nhất"]]],["📚 Học tập",[["Kỹ năng muốn học"],["Sách muốn đọc"]]],["🏃 Sức khỏe",[["Vận động mỗi tuần"],["Giấc ngủ & ăn uống"]]],["💰 Tài chính",[["Tiết kiệm"],["Đầu tư"]]],["❤️ Gia đình & bạn bè",[["Thời gian bên nhau"]]],["✨ Ý tưởng mới",[["Điều muốn thử"]]]]]},
+ {key:"week",emoji:"🗓️",name:"Kế hoạch tuần",desc:"Việc theo ngày trong tuần",title:"Kế hoạch tuần",tree:["Tuần này",[["Thứ 2",[["Việc quan trọng nhất"]]],["Thứ 3",[["Việc quan trọng nhất"]]],["Thứ 4",[["Việc quan trọng nhất"]]],["Thứ 5",[["Việc quan trọng nhất"]]],["Thứ 6",[["Tổng kết tuần"]]],["Cuối tuần",[["Nghỉ ngơi & gia đình"]]]]]},
+ {key:"decision",emoji:"⚖️",name:"Ra quyết định",desc:"Lựa chọn, ưu nhược, rủi ro",title:"Quyết định cần đưa ra",tree:["Quyết định",[["Lựa chọn A",[["Ưu điểm"],["Nhược điểm"]]],["Lựa chọn B",[["Ưu điểm"],["Nhược điểm"]]],["Tiêu chí",[["Điều quan trọng nhất"]]],["Rủi ro",[["Kịch bản xấu nhất"]]],["Bước tiếp theo",[["Hành động đầu tiên"]]]]]},
+ {key:"problem",emoji:"🔧",name:"Giải quyết vấn đề",desc:"Nguyên nhân gốc & giải pháp",title:"Vấn đề cần giải quyết",tree:["Vấn đề",[["Hiện tượng",[["Điều đang xảy ra"]]],["Nguyên nhân gốc",[["Vì sao? (hỏi 5 lần)"]]],["Giải pháp",[["Giải pháp nhanh"],["Giải pháp lâu dài"]]],["Kế hoạch thực hiện",[["Ai làm, khi nào"]]],["Kiểm tra kết quả",[["Chỉ số đo"]]]]]},
+ {key:"book",emoji:"📖",name:"Đọc sách",desc:"Ý chính & bài học từ sách",title:"Cuốn sách đang đọc",tree:["Tên sách",[["Ý chính",[["Thông điệp cốt lõi"]]],["Chương hay",[["Ý đáng nhớ"]]],["Câu trích dẫn",[["Câu tâm đắc"]]],["Bài học áp dụng",[["Việc sẽ làm khác đi"]]],["Đánh giá",[["Điểm /10"]]]]]},
+ {key:"present",emoji:"🎤",name:"Thuyết trình",desc:"Mở đầu, nội dung, kết luận",title:"Bài thuyết trình",tree:["Chủ đề thuyết trình",[["Mở đầu",[["Câu hook gây chú ý"]]],["Nội dung chính",[["Ý 1"],["Ý 2"],["Ý 3"]]],["Ví dụ & số liệu",[["Bằng chứng thuyết phục"]]],["Kết luận",[["Thông điệp nhớ mãi"]]],["Hỏi đáp",[["Câu hỏi dự kiến"]]]]]},
+ {key:"travel",emoji:"✈️",name:"Kế hoạch du lịch",desc:"Lịch trình, chi phí, chuẩn bị",title:"Chuyến đi sắp tới",tree:["Điểm đến",[["Lịch trình",[["Ngày 1"],["Ngày 2"]]],["Di chuyển & lưu trú",[["Vé / xe"],["Khách sạn"]]],["Ăn uống",[["Món phải thử"]]],["Ngân sách",[["Tổng chi phí dự kiến"]]],["Chuẩn bị",[["Giấy tờ"],["Đồ dùng"]]]]]},
+ {key:"business",emoji:"🛍️",name:"Kinh doanh nhỏ",desc:"Sản phẩm, khách hàng, kênh bán",title:"Ý tưởng kinh doanh",tree:["Kinh doanh",[["Sản phẩm",[["Điểm khác biệt"]]],["Khách hàng",[["Ai sẽ mua?"]]],["Kênh bán",[["Online"],["Offline"]]],["Chi phí & giá",[["Vốn ban đầu"],["Giá bán"]]],["Marketing",[["Cách kéo khách đầu tiên"]]]]]},
+ {key:"language",emoji:"🌍",name:"Học ngoại ngữ",desc:"Từ vựng, nghe, nói, viết",title:"Học ngoại ngữ",tree:["Ngôn ngữ đích",[["🎯 Mục tiêu",[["Trình độ đích"]]],["📖 Từ vựng",[["Chủ đề tuần này"]]],["🎧 Nghe",[["Nguồn nghe mỗi ngày"]]],["🗣️ Nói",[["Mẫu câu luyện"]]],["✍️ Viết",[["Viết ngắn mỗi ngày"]]],["📅 Lịch học",[["20 phút mỗi ngày"]]]]]},
 ];
 let state;
 try{state=JSON.parse(localStorage.getItem(STORE_KEY))}catch(e){state=null}
@@ -832,7 +877,7 @@ function renderNodes(){
     let path=linkEls.get(id);
     if(!path){path=document.createElementNS("http://www.w3.org/2000/svg","path");linksEl.appendChild(path);linkEls.set(id,path)}
     path.setAttribute("stroke",layoutInfo.get(id).color);
-    path.setAttribute("stroke-width",layoutInfo.get(id).level===1?3.4:2.4);
+    path.setAttribute("stroke-width",layoutInfo.get(id).level===1?currentLinkW+0.8:currentLinkW-0.2);
     path.setAttribute("opacity",layoutInfo.get(id).level===1?.9:.65);
   });
   for(const[id,el]of[...linkEls])if(!linkSeen.has(id)){el.remove();linkEls.delete(id)}
@@ -1272,13 +1317,14 @@ document.addEventListener("keydown",e=>{
   else if(lower==="o"){e.preventDefault();setOptionsMode(true)}
   else if(lower==="i"){e.preventDefault();$("#inspector").classList.toggle("open");syncInspector()}
   else if(k==="?"){e.preventDefault();openHelp()}
+  else if(lower==="p"){e.preventDefault();openStyles()}
   else if(lower==="v"){e.preventDefault();openTextModal()}
   else if(lower==="t"){e.preventDefault();openTopics()}
   else if(lower==="l"){e.preventDefault();
     $("#library").classList.contains("open")?closeLibrary():openLibrary()}
   else if(lower==="e"){e.preventDefault();$("#exportMenu").classList.toggle("open")}
   else if(lower==="f"){e.preventDefault();fitView()}
-  else if(k==="Escape"){$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics();closeTextModal()}
+  else if(k==="Escape"){$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics();closeTextModal();closeStyles()}
 });
 function navigate(key){
   const n=node(selectedId);if(!n)return;
@@ -1311,11 +1357,14 @@ function syncInspector(){
   $$("#swatches .swatch").forEach(s=>s.classList.toggle("on",(s.dataset.color||"")===(n.color||"")));
   $$("#iconRow button").forEach(b=>b.classList.toggle("on",(b.dataset.icon||"")===(n.icon||"")));
 }
-function buildInspectorControls(){
-  const sw=$("#swatches");
+function buildSwatches(){
+  const sw=$("#swatches");if(!sw)return;
   sw.innerHTML=`<button class="swatch auto" data-color="" title="Màu tự động theo nhánh" aria-label="Màu tự động"></button>`+
     PALETTE.map(c=>`<button class="swatch" data-color="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join("");
-  sw.addEventListener("click",e=>{
+}
+function buildInspectorControls(){
+  buildSwatches();
+  $("#swatches").addEventListener("click",e=>{
     const b=e.target.closest(".swatch");if(!b)return;
     pushHistory();node(selectedId).color=b.dataset.color;touch();relayout(true);syncInspector();
   });
@@ -1402,6 +1451,7 @@ $("#mapList").addEventListener("click",e=>{
 function switchMap(id){
   finishEdit(true);
   state.activeId=id;selectedId=map().rootId;undoStack=[];redoStack=[];syncUndoBtns();
+  applyStyle(map().style||"modern",{recolor:false,save:false});
   $("#mapTitle").value=map().title;
   currentPos.clear();relayout(false);fitView(true);syncInspector();save();
 }
@@ -1424,7 +1474,112 @@ function buildTemplates(){
 }
 
 
-/* ---------- topic library (1,000 topics) ---------- */
+
+/* ---------- visual styles (phong cách) ---------- */
+const STYLES=[
+ {id:"modern",name:"Hiện đại tím hồng",emoji:"💜",desc:"Phong cách gốc, rực rỡ",theme:"light",
+  accent:"#7c5cff",accent2:"#ff6b9d",bg:"#f4f5fb",bg2:"#eceef8",radius:15,rootRadius:22,linkW:2.6,
+  palette:["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"]},
+ {id:"ocean",name:"Đại dương",emoji:"🌊",desc:"Xanh biển mát lành",theme:"light",
+  accent:"#0277bd",accent2:"#00b8d4",bg:"#eef7fb",bg2:"#e0f0f7",radius:15,rootRadius:22,linkW:2.6,
+  palette:["#0277bd","#00acc1","#00897b","#1e88e5","#00b8d4","#3949ab","#26a69a","#039be5","#5e35b1","#00838f"]},
+ {id:"forest",name:"Rừng xanh",emoji:"🌲",desc:"Xanh lá thiên nhiên",theme:"light",
+  accent:"#2e7d32",accent2:"#8bc34a",bg:"#f1f7ee",bg2:"#e4f0dd",radius:15,rootRadius:22,linkW:2.6,
+  palette:["#2e7d32","#558b2f","#00897b","#43a047","#7cb342","#00695c","#9e9d24","#33691e","#26a69a","#689f38"]},
+ {id:"sunset",name:"Hoàng hôn",emoji:"🌇",desc:"Cam hồng ấm áp",theme:"light",
+  accent:"#e65100",accent2:"#ff4081",bg:"#fdf3ec",bg2:"#fbe7da",radius:15,rootRadius:22,linkW:2.6,
+  palette:["#e65100","#ff4081","#fb8c00","#d81b60","#f4511e","#c2185b","#ff7043","#8e24aa","#ef6c00","#ad1457"]},
+ {id:"pastel",name:"Kẹo ngọt pastel",emoji:"🍬",desc:"Mềm mại, dễ thương",theme:"light",
+  accent:"#ba68c8",accent2:"#f48fb1",bg:"#fdf4f8",bg2:"#f7e8f3",radius:20,rootRadius:28,linkW:2.4,
+  palette:["#ba68c8","#f06292","#ffb74d","#81c784","#64b5f6","#e57373","#4db6ac","#ffd54f","#9575cd","#f48fb1"]},
+ {id:"corporate",name:"Doanh nghiệp",emoji:"🏢",desc:"Navy chuyên nghiệp",theme:"light",
+  accent:"#1a365d",accent2:"#2b6cb0",bg:"#f2f5f9",bg2:"#e6ecf3",radius:8,rootRadius:12,linkW:2.2,
+  palette:["#1a365d","#2b6cb0","#2c7a7b","#4a5568","#285e61","#2a4365","#276749","#553c9a","#744210","#702459"]},
+ {id:"minimal",name:"Tối giản trắng",emoji:"⚪",desc:"Đen trắng tinh gọn",theme:"light",
+  accent:"#222222",accent2:"#666666",bg:"#fafafa",bg2:"#f0f0f0",radius:10,rootRadius:14,linkW:1.8,
+  palette:["#222222","#555555","#888888","#333333","#666666","#999999","#444444","#777777","#2b2b2b","#5a5a5a"]},
+ {id:"paper",name:"Giấy cổ điển",emoji:"📜",desc:"Nâu giấy, mực đen",theme:"light",
+  accent:"#6d4c41",accent2:"#a1887f",bg:"#faf6ee",bg2:"#f3ead9",radius:6,rootRadius:10,linkW:2,
+  palette:["#6d4c41","#8d6e63","#795548","#a1887f","#5d4037","#9c7a5b","#7a5c3e","#8a6d4b","#6b4f35","#93765a"]},
+ {id:"energy",name:"Cam năng lượng",emoji:"⚡",desc:"Tươi trẻ, bứt phá",theme:"light",
+  accent:"#ff6d00",accent2:"#ffc400",bg:"#fff8ec",bg2:"#ffefd2",radius:15,rootRadius:22,linkW:2.8,
+  palette:["#ff6d00","#ffc400","#ff3d00","#ffb300","#f4511e","#fb8c00","#ff9100","#e65100","#ffd600","#dd2c00"]},
+ {id:"lavender",name:"Lavender mộng mơ",emoji:"🪻",desc:"Tím nhạt thư giãn",theme:"light",
+  accent:"#7e57c2",accent2:"#b39ddb",bg:"#f6f2fb",bg2:"#ece3f7",radius:18,rootRadius:26,linkW:2.4,
+  palette:["#7e57c2","#9575cd","#ba68c8","#7986cb","#ab47bc","#5e35b1","#9c27b0","#673ab7","#b39ddb","#8e24aa"]},
+ {id:"spring",name:"Mùa xuân",emoji:"🌸",desc:"Hồng xanh tươi mới",theme:"light",
+  accent:"#ec407a",accent2:"#66bb6a",bg:"#fdf5f7",bg2:"#eef7ee",radius:16,rootRadius:24,linkW:2.5,
+  palette:["#ec407a","#66bb6a","#ffa726","#42a5f5","#ab47bc","#26a69a","#ef5350","#9ccc65","#5c6bc0","#ffca28"]},
+ {id:"autumn",name:"Mùa thu",emoji:"🍂",desc:"Đỏ cam lá vàng",theme:"light",
+  accent:"#bf360c",accent2:"#f9a825",bg:"#fbf4ea",bg2:"#f5e7d3",radius:12,rootRadius:18,linkW:2.5,
+  palette:["#bf360c","#f9a825","#6d4c41","#d84315","#ef6c00","#827717","#ad1457","#8d6e00","#a8431f","#c17900"]},
+ {id:"neon",name:"Neon đêm",emoji:"🌃",desc:"Nền tối, màu neon",theme:"dark",
+  accent:"#00e5ff",accent2:"#ff00e5",bg:"#0a0a1a",bg2:"#12122b",radius:14,rootRadius:20,linkW:2.8,
+  palette:["#00e5ff","#ff00e5","#76ff03","#ffea00","#ff6d00","#651fff","#00e676","#f50057","#2979ff","#ff9100"]},
+ {id:"midnight",name:"Nửa đêm",emoji:"🌙",desc:"Tối sâu, dịu mắt",theme:"dark",
+  accent:"#5c6bc0",accent2:"#8e24aa",bg:"#10121e",bg2:"#161a2c",radius:15,rootRadius:22,linkW:2.6,
+  palette:["#7986cb","#ba68c8","#4db6ac","#ffb74d","#64b5f6","#e57373","#81c784","#ffd54f","#9575cd","#f06292"]},
+ {id:"coffee",name:"Cà phê",emoji:"☕",desc:"Nâu trầm ấm cúng",theme:"light",
+  accent:"#4e342e",accent2:"#8d6e63",bg:"#f7f1ea",bg2:"#efe3d6",radius:12,rootRadius:18,linkW:2.3,
+  palette:["#4e342e","#8d6e63","#6d4c41","#a1887f","#795548","#5d4037","#9c7a5b","#7a5c3e","#8a6d4b","#6b4f35"]},
+ {id:"rainbow",name:"Cầu vồng",emoji:"🌈",desc:"Đủ màu sắc rực rỡ",theme:"light",
+  accent:"#e53935",accent2:"#8e24aa",bg:"#f7f7fc",bg2:"#eef0fa",radius:16,rootRadius:24,linkW:2.8,
+  palette:["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#00acc1","#d81b60","#7cb342","#3949ab"]},
+];
+function styleById(id){return STYLES.find(s=>s.id===id)||STYLES[0]}
+function applyStyle(id,opts={}){
+  const st=styleById(id);currentStyleId=st.id;
+  PALETTE=st.palette.slice();
+  const root=document.documentElement;
+  root.style.setProperty("--accent",st.accent);
+  root.style.setProperty("--accent2",st.accent2);
+  root.style.setProperty("--bg",st.bg);
+  root.style.setProperty("--bg2",st.bg2);
+  root.style.setProperty("--node-radius",st.radius+"px");
+  root.style.setProperty("--root-radius",st.rootRadius+"px");
+  currentLinkW=st.linkW;
+  if(opts.theme!==false&&state.theme!==st.theme){state.theme=st.theme;applyTheme()}
+  if(opts.recolor){
+    node(map().rootId).children.forEach((cid,i)=>{node(cid).color=PALETTE[i%PALETTE.length]});
+  }
+  if(map())map().style=st.id;
+  buildSwatches();syncInspector();
+  if(opts.save!==false)save();
+  relayout(true);
+}
+function openStyles(){
+  const grid=$("#styleGrid");
+  grid.innerHTML=STYLES.map(st=>`
+    <button class="style-card ${st.id===currentStyleId?"on":""}" data-style="${st.id}">
+      <span class="style-preview" style="background:linear-gradient(150deg,${st.bg},${st.bg2})">
+        <span class="sp-root" style="background:linear-gradient(135deg,${st.accent},${st.accent2});border-radius:${Math.min(st.rootRadius,16)}px"></span>
+        ${st.palette.slice(0,6).map((c,i)=>`<span class="sp-branch" style="background:${c};border-radius:${Math.min(st.radius,12)}px;left:${i%2?62:8}%;top:${14+Math.floor(i/2)*30}%"></span>`).join("")}
+      </span>
+      <b>${st.emoji} ${st.name}</b><small>${st.desc}${st.id===currentStyleId?" · đang dùng ✓":""}</small>
+    </button>`).join("");
+  $("#stylesModal").classList.add("open");
+}
+function closeStyles(){$("#stylesModal").classList.remove("open")}
+$("#stylesBtn").addEventListener("click",openStyles);
+$("#openStylesBtn").addEventListener("click",()=>{closeLibrary();openStyles()});
+$("#stylesClose").addEventListener("click",closeStyles);
+$("#stylesModal").addEventListener("click",e=>{
+  if(e.target.id==="stylesModal"){closeStyles();return}
+  const b=e.target.closest("[data-style]");if(!b)return;
+  pushHistory();
+  applyStyle(b.dataset.style,{recolor:true});
+  closeStyles();
+  toast("Đã áp dụng phong cách: "+styleById(b.dataset.style).name);
+});
+$("#randomStyleBtn").addEventListener("click",()=>{
+  const others=STYLES.filter(s=>s.id!==currentStyleId);
+  const st=others[Math.floor(Math.random()*others.length)];
+  pushHistory();applyStyle(st.id,{recolor:true});openStyles();
+  toast("Phong cách ngẫu nhiên: "+st.name);
+});
+
+
+/* ---------- topic library (2,000 topics) ---------- */
 const TOPIC_DATA=window.MINDMAP_TOPICS||{categories:[],topics:[]};
 const topicState={query:"",cat:-1,shown:60};
 const stripAccents=str=>String(str).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
@@ -2188,6 +2343,7 @@ function init(){
   if(state.hintSeen&&state.hintV3)$("#hint").classList.add("hidden");
   $("#mapTitle").value=map().title;
   buildInspectorControls();buildTemplates();renderLibrary();syncUndoBtns();
+  applyStyle(map().style||"modern",{recolor:false,save:false});
   relayout(false);fitView(true);select(map().rootId);syncInspector();
   addEventListener("resize",()=>requestRender());
   addEventListener("beforeunload",()=>save(true));

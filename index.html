@@ -460,7 +460,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <div class="hint" id="hint">
   <button id="hintClose" aria-label="Đóng gợi ý">✕</button>
   <b>Mẹo nhanh</b><br>
-  <kbd>O</kbd> bật tùy chọn · <kbd>←</kbd><kbd>→</kbd> chọn · <kbd>Enter</kbd> xác nhận<br>
+  <kbd>F2</kbd> bật/tắt tùy chọn · <kbd>←</kbd><kbd>→</kbd> chọn · <kbd>Enter</kbd> xác nhận<br>
   <kbd>Tab</kbd> thêm ý con · <kbd>Enter</kbd> ý ngang · <kbd>I</kbd> chi tiết<br>
   <kbd>?</kbd> xem tất cả phím tắt · Kéo nền để di chuyển
 </div>
@@ -486,7 +486,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.3.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.3.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -568,11 +568,11 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <div class="help-panel">
     <div class="drawer-head">
       <div><h2>⌨️ Phím tắt</h2>
-      <p class="sub">Làm việc hoàn toàn bằng bàn phím, không cần chuột trái: dùng phím mũi tên để chọn ý, nhấn <b>O</b> để bật thanh tùy chọn, rồi chọn và xác nhận.</p></div>
+      <p class="sub">Làm việc hoàn toàn bằng bàn phím, không cần chuột trái: dùng phím mũi tên để chọn ý, nhấn <b>F2</b> để bật/tắt thanh tùy chọn, rồi chọn và xác nhận.</p></div>
       <button class="icon-btn" id="helpClose" aria-label="Đóng phím tắt"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <div class="help-group">Thanh tùy chọn (thay chuột trái)</div>
-    <div class="help-row">Bật / tắt thanh tùy chọn của ý đang chọn<span class="keys"><kbd>O</kbd></span></div>
+    <div class="help-row">Bật / tắt thanh tùy chọn của ý đang chọn<span class="keys"><kbd>F2</kbd></span></div>
     <div class="help-row">Di chuyển lựa chọn trong thanh tùy chọn<span class="keys"><kbd>←</kbd><kbd>→</kbd></span></div>
     <div class="help-row">Xác nhận lựa chọn<span class="keys"><kbd>Enter</kbd></span></div>
     <div class="help-row">Chọn nhanh theo số (Ý con, Ý ngang, Sửa, Thu gọn, Chi tiết, Nhân bản, Xóa)<span class="keys"><kbd>1</kbd>–<kbd>7</kbd></span></div>
@@ -582,7 +582,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <div class="help-row">Di chuyển giữa các ý<span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
     <div class="help-row">Thêm ý con<span class="keys"><kbd>Tab</kbd></span></div>
     <div class="help-row">Thêm ý ngang<span class="keys"><kbd>Enter</kbd></span></div>
-    <div class="help-row">Sửa nội dung ý<span class="keys"><kbd>F2</kbd></span></div>
+    <div class="help-row">Sửa nội dung ý (bật tùy chọn rồi chọn Sửa, hoặc nhấp đúp)<span class="keys"><kbd>F2</kbd><kbd>3</kbd></span></div>
     <div class="help-row">Thu gọn / mở nhánh<span class="keys"><kbd>Space</kbd></span></div>
     <div class="help-row">Xóa ý<span class="keys"><kbd>Delete</kbd></span></div>
     <div class="help-row">Nhân bản nhánh<span class="keys"><kbd>Ctrl</kbd><kbd>D</kbd></span></div>
@@ -603,7 +603,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.3.0 ================= */
+/* ================= Mindmap Studio v1.3.1 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const PALETTE=["#7c5cff","#ff6b9d","#ff8a3d","#1f9d63","#1e90ff","#e84393","#00b8a9","#f5a623","#6c5ce7","#d63031"];
@@ -924,7 +924,7 @@ function centerOn(id,k){
 }
 function updateStatus(){
   const total=Object.keys(map().nodes).length,vis=targetPos.size;
-  $("#statusBar").innerHTML=`<b>${esc(map().title)}</b> · ${total} ý tưởng${vis<total?` · đang hiện ${vis}`:""} · Tab: ý con · Enter: ý ngang · nhấp đúp: sửa`;
+  $("#statusBar").innerHTML=`<b>${esc(map().title)}</b> · ${total} ý tưởng${vis<total?` · đang hiện ${vis}`:""} · F2: bật/tắt tùy chọn · Tab: ý con · Enter: ý ngang`;
 }
 function drawMinimap(){
   const cv=$("#minimap");if(getComputedStyle(cv).display==="none")return;
@@ -1251,7 +1251,7 @@ document.addEventListener("keydown",e=>{
     if(k==="End"){e.preventDefault();optionsIndex=btns.length-1;syncOptionsFocus();return}
     if(k==="Enter"||k===" "){e.preventDefault();runNodeAction(btns[optionsIndex].dataset.act);return}
     if(/^[1-7]$/.test(k)){e.preventDefault();runNodeAction(btns[Number(k)-1].dataset.act);return}
-    if(k==="Escape"||lower==="o"){e.preventDefault();setOptionsMode(false);return}
+    if(k==="Escape"||lower==="o"||k==="F2"){e.preventDefault();setOptionsMode(false);return}
   }
   if((e.ctrlKey||e.metaKey)&&lower==="z"){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.ctrlKey||e.metaKey)&&lower==="y"){e.preventDefault();redo()}
@@ -1261,7 +1261,7 @@ document.addEventListener("keydown",e=>{
   else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(k==="Tab"){e.preventDefault();addChild()}
   else if(k==="Enter"){e.preventDefault();addSibling()}
-  else if(k==="F2"){e.preventDefault();startEdit(selectedId)}
+  else if(k==="F2"){e.preventDefault();setOptionsMode(true)}
   else if(k==="Delete"||k==="Backspace"){e.preventDefault();deleteNode()}
   else if(k===" "){e.preventDefault();toggleCollapse()}
   else if(k.startsWith("Arrow")){e.preventDefault();navigate(k)}

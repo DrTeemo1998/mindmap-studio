@@ -107,6 +107,14 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 #stage{position:fixed;inset:var(--topbar-h) 0 0 0;overflow:hidden;cursor:grab;touch-action:none;
   background-image:radial-gradient(var(--grid) 1.3px,transparent 1.3px)}
 #stage.panning{cursor:grabbing}
+#stage.selecting{cursor:crosshair}
+#selectionBox{position:absolute;z-index:44;display:none;border:1.5px dashed var(--accent);
+  background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:8px;pointer-events:none;
+  box-shadow:0 0 0 1px rgba(255,255,255,.55) inset}
+#selectionBox.open{display:block}
+#selectionBox span{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;
+  background:var(--accent);color:#fff;font-size:11.5px;font-weight:800;border-radius:99px;padding:4px 10px;
+  box-shadow:var(--shadow-sm)}
 #world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;will-change:transform}
 #links{position:absolute;left:0;top:0;width:2px;height:2px;overflow:visible;pointer-events:none}
 #links path{fill:none;stroke-linecap:round;transition:opacity .3s}
@@ -122,6 +130,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 }
 .node:hover .node-card{box-shadow:0 12px 28px rgba(31,34,64,.2);border-color:var(--branch,#7c5cff)}
 .node.selected .node-card{border-color:var(--branch,#7c5cff);box-shadow:0 0 0 3.5px color-mix(in srgb,var(--branch,#7c5cff) 32%,transparent),0 14px 30px rgba(31,34,64,.22)}
+.node.multi-selected .node-card{outline:2px dashed color-mix(in srgb,var(--branch,#7c5cff) 75%,white);outline-offset:3px}
+.node.primary-selected .node-card{outline:2.5px solid var(--branch,#7c5cff);outline-offset:3px}
 .node.drop-target .node-card{border-color:var(--ok);box-shadow:0 0 0 5px rgba(31,157,99,.3);transform:scale(1.06)}
 .node.dragging{opacity:.92;z-index:40!important}
 .node.dragging .node-card{box-shadow:0 24px 44px rgba(31,34,64,.32);cursor:grabbing}
@@ -154,8 +164,10 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 /* floating node actions */
 #nodeActions{position:fixed;z-index:55;display:flex;gap:3px;padding:5px;border-radius:15px;
   background:var(--surface);backdrop-filter:blur(14px);border:1px solid var(--border);box-shadow:var(--shadow);
-  opacity:0;transform:translate(-50%,8px) scale(.92);pointer-events:none;transition:.25s var(--ease)}
-#nodeActions.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  opacity:0;visibility:hidden;transform:translate(-50%,8px) scale(.92);pointer-events:none;
+  transition:opacity .25s var(--ease),transform .25s var(--ease),visibility 0s linear .25s}
+#nodeActions.open{opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto;
+  transition:opacity .25s var(--ease),transform .25s var(--ease),visibility 0s}
 #nodeActions button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 9px;border-radius:11px;
   font-size:10.5px;font-weight:600;color:var(--muted);transition:.18s var(--ease)}
 #nodeActions button:hover{background:rgba(124,92,255,.13);color:var(--text);transform:translateY(-1px)}
@@ -168,6 +180,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   background:var(--surface);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow-sm)}
 .zoom-box button{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted);transition:.18s}
 .zoom-box button:hover{background:rgba(124,92,255,.13);color:var(--text)}
+.zoom-box button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+  box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 42%,transparent)}
 #zoomLabel{min-width:52px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;border-radius:8px;padding:6px 2px}
 #zoomLabel:hover{background:rgba(124,92,255,.13)}
 #statusBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;font-size:12px;color:var(--muted);
@@ -407,6 +421,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></symbol>
+  <symbol id="i-select" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="2.4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
 </svg>
 
@@ -444,6 +459,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
       <button data-export="docx"><svg class="ic"><use href="#i-file"/></svg>Word (.docx)<small>thu gọn theo tiêu đề</small></button>
       <button data-export="xlsx"><svg class="ic"><use href="#i-file"/></svg>Excel (.xlsx)<small>thu gọn theo nhóm dòng</small></button>
       <button data-export="pptx"><svg class="ic"><use href="#i-file"/></svg>PowerPoint (.pptx)<small>ảnh trong suốt, không nền</small></button>
+      <button data-export="html"><svg class="ic"><use href="#i-file"/></svg>Web HTML (.html)<small>gửi người khác xem</small></button>
       <button data-export="md"><svg class="ic"><use href="#i-file"/></svg>Markdown<small>dàn ý</small></button>
       <button data-export="json"><svg class="ic"><use href="#i-file"/></svg>JSON<small>sao lưu</small></button>
       <hr>
@@ -459,6 +475,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <svg id="links" aria-hidden="true"></svg>
     <div id="nodes"></div>
   </div>
+  <div id="selectionBox" aria-hidden="true"><span id="selectionCount"></span></div>
 </main>
 
 <div id="nodeActions" role="toolbar" aria-label="Thao tác với ý tưởng">
@@ -472,6 +489,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 </div>
 
 <div class="zoom-box">
+  <button id="selectModeBtn" aria-label="Quét vùng chọn nhiều đối tượng" aria-pressed="false" title="Quét vùng chọn nhiều đối tượng (hoặc giữ Shift rồi kéo)"><svg class="ic"><use href="#i-select"/></svg></button>
   <button id="zoomOut" aria-label="Thu nhỏ"><svg class="ic"><use href="#i-minus"/></svg></button>
   <button id="zoomLabel" title="Về 100%">100%</button>
   <button id="zoomIn" aria-label="Phóng to"><svg class="ic"><use href="#i-plus"/></svg></button>
@@ -485,8 +503,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <div class="hint" id="hint">
   <button id="hintClose" aria-label="Đóng gợi ý">✕</button>
   <b>Mẹo nhanh</b><br>
-  <kbd>F2</kbd> bật/tắt tùy chọn · <kbd>←</kbd><kbd>→</kbd> chọn · <kbd>Enter</kbd> xác nhận<br>
-  <kbd>Tab</kbd> thêm ý con · <kbd>Enter</kbd> ý ngang · <kbd>I</kbd> chi tiết<br>
+  <kbd>Shift</kbd> + kéo để quét vùng chọn nhiều ý<br>
+  <kbd>F2</kbd> hiện/ẩn tùy chọn · <kbd>←</kbd><kbd>→</kbd> chọn · <kbd>Enter</kbd> xác nhận<br>
   <kbd>?</kbd> xem tất cả phím tắt · Kéo nền để di chuyển
 </div>
 
@@ -512,7 +530,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.6.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.7.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -615,8 +633,13 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <div class="help-row">Di chuyển lựa chọn trong thanh tùy chọn<span class="keys"><kbd>←</kbd><kbd>→</kbd></span></div>
     <div class="help-row">Xác nhận lựa chọn<span class="keys"><kbd>Enter</kbd></span></div>
     <div class="help-row">Chọn nhanh theo số (Ý con, Ý ngang, Sửa, Thu gọn, Chi tiết, Nhân bản, Xóa)<span class="keys"><kbd>1</kbd>–<kbd>7</kbd></span></div>
-    <div class="help-row">Mở / đóng bảng chi tiết (màu, biểu tượng, ghi chú)<span class="keys"><kbd>I</kbd></span></div>
+    <div class="help-row">Mở bảng chi tiết (màu, biểu tượng, ghi chú) từ thanh tùy chọn<span class="keys"><kbd>F2</kbd><kbd>5</kbd></span></div>
     <div class="help-row">Thoát thanh tùy chọn / đóng bảng<span class="keys"><kbd>Esc</kbd></span></div>
+    <div class="help-group">Chọn nhiều đối tượng</div>
+    <div class="help-row">Quét vùng chọn nhiều ý (hoặc bật nút quét vùng ở góc dưới trái)<span class="keys"><kbd>Shift</kbd><kbd>Kéo chuột</kbd></span></div>
+    <div class="help-row">Thêm / bỏ một ý khỏi vùng chọn<span class="keys"><kbd>Ctrl</kbd><kbd>Click</kbd></span></div>
+    <div class="help-row">Chọn tất cả ý đang hiện<span class="keys"><kbd>Ctrl</kbd><kbd>A</kbd></span></div>
+    <div class="help-row">Bỏ chọn nhiều, về một ý<span class="keys"><kbd>Esc</kbd></span></div>
     <div class="help-group">Chỉnh sửa sơ đồ</div>
     <div class="help-row">Di chuyển giữa các ý<span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
     <div class="help-row">Thêm ý con<span class="keys"><kbd>Tab</kbd></span></div>
@@ -643,7 +666,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.6.0 ================= */
+/* ================= Mindmap Studio v1.7.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -693,7 +716,7 @@ if(!state||!Array.isArray(state.maps)||!state.maps.length){
 }
 const map=()=>state.maps.find(m=>m.id===state.activeId)||state.maps[0];
 const node=id=>map().nodes[id];
-let selectedId=map().rootId, editingId=null, freshEditId=null;
+let selectedId=map().rootId, selectedIds=new Set([selectedId]), editingId=null, freshEditId=null;
 let undoStack=[],redoStack=[];
 let saveTimer=null;
 function save(immediate=false){
@@ -712,6 +735,7 @@ function restore(json){
   if(i>=0)state.maps[i]=m;else state.maps.push(m);
   state.activeId=m.id;
   if(!node(selectedId))selectedId=m.rootId;
+  selectedIds=new Set([selectedId]);
   $("#mapTitle").value=m.title;relayout(true);renderLibrary();syncInspector();save();
 }
 function undo(){if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());syncUndoBtns();toast("Đã hoàn tác")}
@@ -838,8 +862,9 @@ const nodeEls=new Map(),linkEls=new Map();
 function renderNodes(){
   const seen=new Set();
   targetPos.forEach((p,id)=>{
-    seen.add(id);
     const n=node(id),inf=layoutInfo.get(id);
+    if(!n||!inf)return;
+    seen.add(id);
     let el=nodeEls.get(id);
     if(!el){
       el=document.createElement("div");el.className="node";el.dataset.id=id;
@@ -847,12 +872,12 @@ function renderNodes(){
       nodesEl.appendChild(el);nodeEls.set(id,el);
       attachNodeEvents(el,id);
     }
-    el.className=`node level-${Math.min(inf.level,3)} side-${inf.side==="left"?"left":"right"}${id===selectedId?" selected":""}${n.done?" done":""}${dragState&&dragState.id===id?" dragging":""}${dropTargetId===id?" drop-target":""}`;
+    el.className=`node level-${Math.min(inf.level,3)} side-${inf.side==="left"?"left":"right"}${selectedIds.has(id)?" selected":""}${selectedIds.size>1&&selectedIds.has(id)?" multi-selected":""}${id===selectedId?" primary-selected":""}${n.done?" done":""}${dragState&&(dragState.id===id||dragState.groupPos?.has(id))?" dragging":""}${dropTargetId===id?" drop-target":""}`;
     el.style.setProperty("--branch",inf.color);
     el.style.zIndex=String(30-inf.level);
     const card=el.querySelector(".node-card");
     card.style.width=inf.w+"px";card.style.minHeight=inf.h+"px";
-    if(inf.level>=2)card.style.borderColor=id===selectedId?inf.color:"";
+    if(inf.level>=2)card.style.borderColor=selectedIds.has(id)?inf.color:"";
     if(editingId!==id){
       el.querySelector(".icon").textContent=n.icon||"";
       el.querySelector(".icon").style.display=n.icon?"":"none";
@@ -884,8 +909,14 @@ function renderNodes(){
   });
   for(const[id,el]of[...linkEls])if(!linkSeen.has(id)){el.remove();linkEls.delete(id)}
 }
+function displayPos(id){
+  const p=currentPos.get(id);if(!p)return p;
+  const g=dragState?.groupPos?.get(id);
+  if(!g)return p;
+  return{x:g.x+(dragState.wx-dragState.startWx),y:g.y+(dragState.wy-dragState.startWy),scale:p.scale,opacity:p.opacity};
+}
 function linkPath(parentId,childId){
-  const a=currentPos.get(parentId),b=currentPos.get(childId);
+  const a=displayPos(parentId),b=displayPos(childId);
   const ai=layoutInfo.get(parentId),bi=layoutInfo.get(childId);
   if(!a||!b||!ai||!bi)return"";
   const dir=bi.side==="left"?-1:1;
@@ -932,8 +963,7 @@ function draw(){
   stage.style.backgroundPosition=`${view.x%(grid)}px ${view.y%(grid)}px`;
   currentPos.forEach((p,id)=>{
     const el=nodeEls.get(id),inf=layoutInfo.get(id);if(!el||!inf)return;
-    const drag=dragState&&dragState.id===id;
-    const x=drag?dragState.wx:p.x,y=drag?dragState.wy:p.y;
+    const dp=displayPos(id),x=dp.x,y=dp.y;
     el.style.transform=`translate(${x-inf.w/2}px,${y-inf.h/2}px) scale(${p.scale??1})`;
     el.style.opacity=p.opacity??1;
   });
@@ -973,7 +1003,8 @@ function centerOn(id,k){
 }
 function updateStatus(){
   const total=Object.keys(map().nodes).length,vis=targetPos.size;
-  $("#statusBar").innerHTML=`<b>${esc(map().title)}</b> · ${total} ý tưởng${vis<total?` · đang hiện ${vis}`:""} · F2: bật/tắt tùy chọn · Tab: ý con · Enter: ý ngang`;
+  const multi=selectionIds().length;
+  $("#statusBar").innerHTML=`<b>${esc(map().title)}</b> · ${total} ý tưởng${vis<total?` · đang hiện ${vis}`:""}${multi>1?` · <b>đã chọn ${multi} ý</b>`:""} · Shift+kéo: quét vùng · F2: hiện/ẩn tùy chọn`;
 }
 function drawMinimap(){
   const cv=$("#minimap");if(getComputedStyle(cv).display==="none")return;
@@ -1008,23 +1039,46 @@ $("#minimap").addEventListener("pointerdown",e=>{
 
 /* ---------- selection & CRUD ---------- */
 let dragState=null,dropTargetId=null,inertia=null;
+function selectionIds(){return[...selectedIds].filter(id=>node(id))}
+function setSelection(ids,primaryId){
+  const clean=[...new Set(ids)].filter(id=>node(id));
+  if(!clean.length)clean.push(map().rootId);
+  selectedIds=new Set(clean);
+  selectedId=clean.includes(primaryId)?primaryId:clean[0];
+  renderNodes();requestRender();syncInspector();updateStatus();positionNodeActions();
+}
 function select(id,{center=false,inspector=false}={}){
   if(!node(id))return;
-  selectedId=id;renderNodes();requestRender();syncInspector();
+  setSelection([id],id);
   if(inspector)$("#inspector").classList.add("open");
   if(center)centerOn(id);
 }
+function toggleSelection(id){
+  if(!node(id))return;
+  const ids=new Set(selectionIds());
+  if(ids.has(id)&&ids.size>1)ids.delete(id);else ids.add(id);
+  setSelection([...ids],id);
+  toast(`Đã chọn ${selectionIds().length} ý`);
+}
+function selectAllVisible(){
+  const ids=[...targetPos.keys()];
+  setSelection(ids,selectedId);
+  toast(`Đã chọn tất cả ${ids.length} ý đang hiện`);
+}
 function positionNodeActions(){
-  const bar=$("#nodeActions"),p=currentPos.get(selectedId),inf=layoutInfo.get(selectedId);
-  if(!p||!inf||editingId||dragState){bar.classList.remove("open");return}
+  const bar=$("#nodeActions"),p=displayPos(selectedId),inf=layoutInfo.get(selectedId);
+  // Requirement: the options bar must not appear on screen until F2 is pressed.
+  if(!optionsMode||!p||!inf||editingId||dragState){bar.classList.remove("open");return}
   const r=stage.getBoundingClientRect();
   const sx=r.left+view.x+p.x*view.k, sy=r.top+view.y+(p.y-inf.h/2)*view.k;
   bar.style.left=clamp(sx,150,innerWidth-150)+"px";
   bar.style.top=Math.max(70,sy-64)+"px";
   bar.classList.add("open");
-  const n=node(selectedId);
-  $("#collapseLabel").textContent=n&&n.collapsed?"Mở ra":"Thu gọn";
-  $("#collapseIcon").setAttribute("href",n&&n.collapsed?"#i-expand":"#i-collapse");
+  const n=node(selectedId),ids=selectionIds();
+  const collapsible=ids.filter(id=>node(id)?.parent&&node(id).children.length);
+  const allCollapsed=collapsible.length&&collapsible.every(id=>node(id).collapsed);
+  $("#collapseLabel").textContent=allCollapsed?"Mở ra":"Thu gọn";
+  $("#collapseIcon").setAttribute("href",allCollapsed?"#i-expand":"#i-collapse");
 }
 function addChild(parentId=selectedId,text="Ý mới"){
   const parent=node(parentId);if(!parent)return;
@@ -1047,16 +1101,60 @@ function addSibling(id=selectedId){
   parent.children.splice(parent.children.indexOf(id)+1,0,sib.id);
   touch();relayout(true);select(sib.id);startEdit(sib.id,true,true);
 }
+function topmostSelection(ids){
+  const set=new Set(ids);
+  return ids.filter(id=>{
+    let n=node(id)?.parent;
+    while(n){if(set.has(n))return false;n=node(n)?.parent}
+    return true;
+  });
+}
+function deleteSelection(){
+  const ids=topmostSelection(selectionIds().filter(id=>node(id)?.parent));
+  if(!ids.length){toast("Không thể xóa ý trung tâm");return}
+  pushHistory();
+  const fallback=node(ids[0]).parent;
+  let removed=0;
+  ids.forEach(id=>{
+    const n=node(id);if(!n)return;
+    const parent=node(n.parent);
+    if(parent)parent.children=parent.children.filter(c=>c!==id);
+    [id,...descendants(id)].forEach(x=>{if(map().nodes[x]){delete map().nodes[x];removed++}});
+  });
+  selectedId=fallback;selectedIds=new Set([fallback]);touch();relayout(true);syncInspector();updateStatus();
+  toast(`Đã xóa ${removed} ý đã chọn`,"Hoàn tác",undo);
+}
 function deleteNode(id=selectedId){
+  if(id===selectedId&&selectionIds().length>1)return deleteSelection();
   const n=node(id);if(!n||!n.parent){toast("Không thể xóa ý trung tâm");return}
   pushHistory();
   const parent=node(n.parent),count=descendants(id).length;
   parent.children=parent.children.filter(c=>c!==id);
   [id,...descendants(id)].forEach(x=>delete map().nodes[x]);
-  selectedId=parent.id;touch();relayout(true);syncInspector();
+  selectedId=parent.id;selectedIds=new Set([parent.id]);touch();relayout(true);syncInspector();updateStatus();
   toast(count?`Đã xóa ý và ${count} ý con`:"Đã xóa ý","Hoàn tác",undo);
 }
+function duplicateSelection(){
+  const ids=topmostSelection(selectionIds().filter(id=>node(id)?.parent));
+  if(!ids.length)return duplicateNode(map().rootId);
+  pushHistory();
+  const clone=(sid,parentId)=>{
+    const src=node(sid),c=makeNode(src.text,parentId,{color:src.color,icon:src.icon,note:src.note,link:src.link,done:src.done,collapsed:src.collapsed,side:src.side,dx:src.dx,dy:src.dy});
+    map().nodes[c.id]=c;
+    src.children.forEach(ch=>clone(ch,c.id));
+    return c.id;
+  };
+  const copies=[];
+  ids.forEach(id=>{
+    const src=node(id),parent=node(src.parent),newId=clone(id,src.parent);
+    parent.children.splice(parent.children.indexOf(id)+1,0,newId);
+    copies.push(newId);
+  });
+  touch();relayout(true);setSelection(copies,copies[0]);
+  toast(`Đã nhân bản ${copies.length} nhánh đã chọn`);
+}
 function duplicateNode(id=selectedId){
+  if(id===selectedId&&selectionIds().length>1)return duplicateSelection();
   const src=node(id);if(!src)return;
   pushHistory();
   const clone=(sid,parentId)=>{
@@ -1076,12 +1174,22 @@ function duplicateNode(id=selectedId){
     // duplicate whole map content as a new branch is confusing; duplicate map instead
     const copy=JSON.parse(snapshot());copy.id=uid();copy.title=copy.title+" (bản sao)";
     copy.created=copy.updated=Date.now();state.maps.unshift(copy);state.activeId=copy.id;
-    selectedId=copy.rootId;$("#mapTitle").value=copy.title;
+    selectedId=copy.rootId;selectedIds=new Set([copy.rootId]);$("#mapTitle").value=copy.title;
     touch();relayout(true);renderLibrary();toast("Đã nhân bản thành sơ đồ mới");return;
   }
   touch();relayout(true);select(newId);toast("Đã nhân bản nhánh");
 }
 function toggleCollapse(id=selectedId){
+  if(id===selectedId&&selectionIds().length>1){
+    const ids=selectionIds().filter(x=>node(x)?.parent&&node(x).children.length);
+    if(!ids.length)return;
+    pushHistory();
+    const target=ids.some(x=>!node(x).collapsed);
+    ids.forEach(x=>node(x).collapsed=target);
+    touch();relayout(true);syncInspector();
+    toast(target?`Đã thu gọn ${ids.length} nhánh`:`Đã mở ${ids.length} nhánh`);
+    return;
+  }
   const n=node(id);if(!n||!n.children.length||!n.parent)return;
   pushHistory();n.collapsed=!n.collapsed;touch();relayout(true);syncInspector();
 }
@@ -1090,7 +1198,7 @@ function startEdit(id,selectAll=false,fresh=false){
   if(editingId===id)return;
   finishEdit(false);
   const n=node(id),el=nodeEls.get(id);if(!n||!el)return;
-  editingId=id;selectedId=id;renderNodes();
+  editingId=id;selectedId=id;selectedIds.add(id);renderNodes();
   const card=el.querySelector(".node-card");
   const old=n.text;
   card.innerHTML=`<textarea class="node-editor" rows="1" aria-label="Sửa nội dung ý tưởng"></textarea>`;
@@ -1115,7 +1223,7 @@ function finishEdit(commit){
   if(!commit&&wasFresh&&n&&n.parent){
     const parent=node(n.parent);
     parent.children=parent.children.filter(c=>c!==id);
-    delete map().nodes[id];selectedId=parent.id;touch();relayout(true);syncInspector();return;
+    delete map().nodes[id];selectedId=parent.id;selectedIds=new Set([parent.id]);touch();relayout(true);syncInspector();updateStatus();return;
   }
   if(commit&&ta&&n){
     const val=ta.value.trim()||"Ý mới";
@@ -1130,11 +1238,18 @@ function finishEdit(commit){
 function attachNodeEvents(el,id){
   el.addEventListener("pointerdown",e=>{
     if(editingId===id)return;
+    if(e.button!==undefined&&e.button!==0)return;
+    if(e.shiftKey||selectMode){e.stopPropagation();startMarquee(e);return}
     if(e.target.closest(".collapse-btn"))return;
     e.stopPropagation();
-    select(id);
+    if(e.ctrlKey||e.metaKey){toggleSelection(id);return}
+    if(selectionIds().length>1&&selectedIds.has(id)){
+      selectedId=id;renderNodes();requestRender();syncInspector();updateStatus();positionNodeActions();
+    }else select(id);
     const start=screenToWorld(e.clientX,e.clientY),p=currentPos.get(id);
-    dragState={id,sx:e.clientX,sy:e.clientY,offX:p.x-start.x,offY:p.y-start.y,wx:p.x,wy:p.y,moved:false,pointerId:e.pointerId};
+    const groupPos=new Map(selectionIds().map(gid=>[gid,{...currentPos.get(gid)}]).filter(([,pos])=>pos));
+    dragState={id,sx:e.clientX,sy:e.clientY,offX:p.x-start.x,offY:p.y-start.y,wx:p.x,wy:p.y,
+      startWx:p.x,startWy:p.y,groupPos,moved:false,pointerId:e.pointerId};
     el.setPointerCapture?.(e.pointerId);
   });
   el.addEventListener("pointermove",e=>{
@@ -1143,8 +1258,9 @@ function attachNodeEvents(el,id){
     if(!dragState.moved)return;
     const w=screenToWorld(e.clientX,e.clientY);
     dragState.wx=w.x+dragState.offX;dragState.wy=w.y+dragState.offY;
-    // find drop target
+    // find drop target (single-node drag only; group drag moves the whole selection)
     let best=null,bestD=1e18;const banned=new Set([id,...descendants(id)]);
+    if(dragState.groupPos.size>1){if(dropTargetId){dropTargetId=null;renderNodes()}requestRender();return}
     targetPos.forEach((p,tid)=>{
       if(banned.has(tid))return;
       const inf=layoutInfo.get(tid);
@@ -1163,7 +1279,13 @@ function attachNodeEvents(el,id){
     dragState=null;dropTargetId=null;
     if(wasMoved){
       const n=node(id);
-      if(target&&target!==n.parent){
+      const groupIds=selectionIds();
+      if(groupIds.length>1&&groupIds.includes(id)){
+        pushHistory();
+        const dx=wx-(targetPos.get(id)?.x??wx),dy=wy-(targetPos.get(id)?.y??wy);
+        groupIds.forEach(gid=>{const g=node(gid);if(g){g.dx=(g.dx||0)+dx;g.dy=(g.dy||0)+dy}});
+        touch();toast(`Đã di chuyển ${groupIds.length} ý đã chọn`);
+      }else if(target&&target!==n.parent){
         pushHistory();
         const oldParent=node(n.parent);
         if(oldParent)oldParent.children=oldParent.children.filter(c=>c!==id);
@@ -1185,12 +1307,80 @@ function attachNodeEvents(el,id){
   el.addEventListener("pointerup",end);
   el.addEventListener("pointercancel",end);
   el.addEventListener("dblclick",e=>{e.stopPropagation();startEdit(id)});
-  el.querySelector(".collapse-btn").addEventListener("click",e=>{e.stopPropagation();select(id);toggleCollapse(id)});
+  el.querySelector(".collapse-btn").addEventListener("click",e=>{
+    e.stopPropagation();
+    if(selectionIds().length>1&&selectedIds.has(id)){selectedId=id;toggleCollapse(id)}
+    else{select(id);toggleCollapse(id)}
+  });
 }
+
+/* ---------- marquee selection (quét vùng chọn nhiều đối tượng) ---------- */
+let marqueeState=null,selectMode=false;
+function setSelectMode(on,announce=false){
+  selectMode=!!on;
+  stage.classList.toggle("selecting",selectMode);
+  const btn=$("#selectModeBtn");
+  btn.classList.toggle("on",selectMode);
+  btn.setAttribute("aria-pressed",String(selectMode));
+  if(announce)toast(selectMode?"Chế độ quét vùng: kéo chuột quanh các ý muốn chọn":"Đã tắt chế độ quét vùng");
+}
+function marqueeIds(state){
+  const a=screenToWorld(Math.min(state.startX,state.x),Math.min(state.startY,state.y));
+  const b=screenToWorld(Math.max(state.startX,state.x),Math.max(state.startY,state.y));
+  const ids=[];
+  targetPos.forEach((pos,id)=>{
+    const inf=layoutInfo.get(id);if(!inf)return;
+    if(pos.x+inf.w/2>=a.x&&pos.x-inf.w/2<=b.x&&pos.y+inf.h/2>=a.y&&pos.y-inf.h/2<=b.y)ids.push(id);
+  });
+  return state.additive?[...new Set([...state.base,...ids])]:ids;
+}
+function updateMarquee(e){
+  if(!marqueeState)return;
+  marqueeState.x=e.clientX;marqueeState.y=e.clientY;
+  const r=stage.getBoundingClientRect(),box=$("#selectionBox");
+  const left=Math.min(marqueeState.startX,e.clientX)-r.left;
+  const top=Math.min(marqueeState.startY,e.clientY)-r.top;
+  box.style.left=left+"px";box.style.top=top+"px";
+  box.style.width=Math.abs(e.clientX-marqueeState.startX)+"px";
+  box.style.height=Math.abs(e.clientY-marqueeState.startY)+"px";
+  const ids=marqueeIds(marqueeState);
+  marqueeState.ids=ids;
+  $("#selectionCount").textContent=ids.length?`Đã quét ${ids.length} ý`:"Chưa có ý nào trong vùng";
+  selectedIds=new Set(ids);
+  if(ids.length&&!ids.includes(selectedId))selectedId=ids[0];
+  renderNodes();updateStatus();positionNodeActions();
+}
+function startMarquee(e){
+  finishEdit(true);
+  marqueeState={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,
+    additive:!!(e.ctrlKey||e.metaKey),base:selectionIds(),ids:selectionIds(),fromSelectMode:selectMode};
+  $("#selectionBox").classList.add("open");
+  updateMarquee(e);
+  e.preventDefault();
+}
+function endMarquee(e,cancelled=false){
+  if(!marqueeState||e.pointerId!==marqueeState.pointerId)return;
+  const state=marqueeState;marqueeState=null;
+  $("#selectionBox").classList.remove("open");
+  if(state.fromSelectMode)setSelectMode(false);
+  const tiny=Math.hypot(e.clientX-state.startX,e.clientY-state.startY)<5;
+  if(cancelled||tiny||!state.ids.length){
+    setSelection(state.base.length?state.base:[map().rootId],selectedId);
+    if(!cancelled&&!tiny)toast("Vùng quét chưa chứa ý nào");
+    return;
+  }
+  setSelection(state.ids,state.ids.includes(selectedId)?selectedId:state.ids[0]);
+  toast(`Đã chọn ${state.ids.length} ý — F2 để mở tùy chọn, Delete để xóa, kéo để di chuyển cả nhóm`);
+}
+document.addEventListener("pointermove",e=>{if(marqueeState)updateMarquee(e)});
+document.addEventListener("pointerup",e=>endMarquee(e));
+document.addEventListener("pointercancel",e=>endMarquee(e,true));
+$("#selectModeBtn").addEventListener("click",()=>setSelectMode(!selectMode,true));
 
 /* ---------- stage pan / zoom / pinch ---------- */
 const pointers=new Map();let panState=null,pinchState=null,lastTap={t:0,x:0,y:0};
 stage.addEventListener("pointerdown",e=>{
+  if((e.shiftKey||selectMode)&&(e.button===undefined||e.button===0)){startMarquee(e);return}
   if(e.target.closest(".node"))return;
   finishEdit(true);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1249,7 +1439,7 @@ stage.addEventListener("wheel",e=>{
 stage.addEventListener("dblclick",e=>{if(!e.target.closest(".node"))addChild(map().rootId)});
 
 
-/* ---------- keyboard options bar (press O instead of left-click) ---------- */
+/* ---------- keyboard options bar (hidden until F2 is pressed) ---------- */
 let optionsMode=false,optionsIndex=0;
 const optionButtons=()=>$$("#nodeActions button[data-act]");
 function syncOptionsFocus(){
@@ -1261,7 +1451,11 @@ function setOptionsMode(on){
   optionsMode=!!on;
   if(optionsMode)optionsIndex=clamp(optionsIndex,0,optionButtons().length-1);
   syncOptionsFocus();positionNodeActions();
-  if(optionsMode)toast("Thanh tùy chọn: ← → để chọn, Enter để xác nhận, 1–7 chọn nhanh, Esc để thoát");
+  if(optionsMode){
+    const count=selectionIds().length;
+    toast(count>1?`Tùy chọn cho ${count} ý đã chọn: ← → chọn, Enter xác nhận, 1–7 chọn nhanh, F2 ẩn`
+                 :"Thanh tùy chọn: ← → để chọn, Enter để xác nhận, 1–7 chọn nhanh, F2 ẩn");
+  }
 }
 function runNodeAction(act){
   setOptionsMode(false);
@@ -1289,7 +1483,7 @@ document.addEventListener("keydown",e=>{
     if(k==="Escape"||k==="?"){e.preventDefault();closeHelp()}
     return;
   }
-  // options bar keyboard mode: O opens it instead of left-clicking
+  // options bar keyboard mode: only F2 reveals it
   if(optionsMode&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
     const btns=optionButtons();
     if(k==="ArrowRight"||k==="ArrowDown"||k==="Tab"){e.preventDefault();
@@ -1300,10 +1494,11 @@ document.addEventListener("keydown",e=>{
     if(k==="End"){e.preventDefault();optionsIndex=btns.length-1;syncOptionsFocus();return}
     if(k==="Enter"||k===" "){e.preventDefault();runNodeAction(btns[optionsIndex].dataset.act);return}
     if(/^[1-7]$/.test(k)){e.preventDefault();runNodeAction(btns[Number(k)-1].dataset.act);return}
-    if(k==="Escape"||lower==="o"||k==="F2"){e.preventDefault();setOptionsMode(false);return}
+    if(k==="Escape"||k==="F2"){e.preventDefault();setOptionsMode(false);return}
   }
   if((e.ctrlKey||e.metaKey)&&lower==="z"){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.ctrlKey||e.metaKey)&&lower==="y"){e.preventDefault();redo()}
+  else if((e.ctrlKey||e.metaKey)&&lower==="a"){e.preventDefault();selectAllVisible()}
   else if((e.ctrlKey||e.metaKey)&&lower==="d"){e.preventDefault();duplicateNode()}
   else if((e.ctrlKey||e.metaKey)&&lower==="s"){e.preventDefault();exportJSON()}
   else if((e.ctrlKey||e.metaKey)&&k==="0"){e.preventDefault();fitView()}
@@ -1316,8 +1511,6 @@ document.addEventListener("keydown",e=>{
   else if(k.startsWith("Arrow")){e.preventDefault();navigate(k)}
   else if(k==="+"||k==="=")zoomAt(innerWidth/2,innerHeight/2,1.2);
   else if(k==="-")zoomAt(innerWidth/2,innerHeight/2,1/1.2);
-  else if(lower==="o"){e.preventDefault();setOptionsMode(true)}
-  else if(lower==="i"){e.preventDefault();$("#inspector").classList.toggle("open");syncInspector()}
   else if(k==="?"){e.preventDefault();openHelp()}
   else if(lower==="p"){e.preventDefault();openStyles()}
   else if(lower==="v"){e.preventDefault();openTextModal()}
@@ -1326,7 +1519,11 @@ document.addEventListener("keydown",e=>{
     $("#library").classList.contains("open")?closeLibrary():openLibrary()}
   else if(lower==="e"){e.preventDefault();$("#exportMenu").classList.toggle("open")}
   else if(lower==="f"){e.preventDefault();fitView()}
-  else if(k==="Escape"){$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics();closeTextModal();closeStyles()}
+  else if(k==="Escape"){
+    if(selectMode)setSelectMode(false);
+    if(selectionIds().length>1)setSelection([selectedId],selectedId);
+    else{$("#inspector").classList.remove("open");closeLibrary();closeMenus();closeTopics();closeTextModal();closeStyles()}
+  }
 });
 function navigate(key){
   const n=node(selectedId);if(!n)return;
@@ -1349,7 +1546,9 @@ function navigate(key){
 /* ---------- inspector ---------- */
 function syncInspector(){
   const n=node(selectedId);if(!n)return;
-  $("#inspectorMeta").textContent=(n.parent?`Cấp ${levelOf(selectedId)}`:"Ý trung tâm")+
+  const multi=selectionIds().length;
+  $("#inspectorMeta").textContent=(multi>1?`Đang chọn ${multi} ý · màu / biểu tượng / hoàn thành áp dụng cho tất cả · `:"")+
+    (n.parent?`Cấp ${levelOf(selectedId)}`:"Ý trung tâm")+
     (n.children.length?` · ${n.children.length} ý con trực tiếp · ${descendants(selectedId).length} ý trong nhánh`:" · chưa có ý con");
   if(document.activeElement!==$("#insText"))$("#insText").value=n.text;
   if(document.activeElement!==$("#insNote"))$("#insNote").value=n.note||"";
@@ -1368,13 +1567,13 @@ function buildInspectorControls(){
   buildSwatches();
   $("#swatches").addEventListener("click",e=>{
     const b=e.target.closest(".swatch");if(!b)return;
-    pushHistory();node(selectedId).color=b.dataset.color;touch();relayout(true);syncInspector();
+    pushHistory();selectionIds().forEach(id=>node(id).color=b.dataset.color);touch();relayout(true);syncInspector();
   });
   const ir=$("#iconRow");
   ir.innerHTML=`<button class="none" data-icon="">Không</button>`+ICONS.map(i=>`<button data-icon="${i}">${i}</button>`).join("");
   ir.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    pushHistory();node(selectedId).icon=b.dataset.icon;touch();relayout(true);syncInspector();
+    pushHistory();selectionIds().forEach(id=>node(id).icon=b.dataset.icon);touch();relayout(true);syncInspector();
   });
   let textTimer=null;
   $("#insText").addEventListener("input",e=>{
@@ -1385,8 +1584,10 @@ function buildInspectorControls(){
   $("#insNote").addEventListener("input",e=>{node(selectedId).note=e.target.value;touch();renderNodes()});
   $("#insLink").addEventListener("input",e=>{node(selectedId).link=e.target.value.trim();touch();renderNodes()});
   $("#insDone").addEventListener("click",()=>{
-    pushHistory();const n=node(selectedId);n.done=!n.done;touch();renderNodes();syncInspector();
-    if(n.done)toast("🎉 Đã hoàn thành: "+n.text);
+    pushHistory();const n=node(selectedId),target=!n.done;
+    selectionIds().forEach(id=>node(id).done=target);
+    touch();renderNodes();syncInspector();
+    if(target)toast(selectionIds().length>1?`🎉 Đã hoàn thành ${selectionIds().length} ý`:"🎉 Đã hoàn thành: "+n.text);
   });
   $$("#inspector [data-ins]").forEach(b=>b.addEventListener("click",()=>{
     const a=b.dataset.ins;
@@ -1399,19 +1600,13 @@ $("#nodeActions").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   runNodeAction(b.dataset.act);
 });
-// long-press / right-click a node opens inspector; click selects (already), second click opens
-let lastNodeClick={id:null,t:0};
-nodesEl.addEventListener("click",e=>{
-  const el=e.target.closest(".node");if(!el||e.target.closest(".collapse-btn"))return;
-  const now=performance.now();
-  if(lastNodeClick.id===el.dataset.id&&now-lastNodeClick.t<1600&&now-lastNodeClick.t>380){
-    $("#inspector").classList.add("open");syncInspector();
-  }
-  lastNodeClick={id:el.dataset.id,t:now};
-});
+// Clicking only selects. The options bar / detail panel appear only after F2.
 nodesEl.addEventListener("contextmenu",e=>{
   const el=e.target.closest(".node");if(!el)return;
-  e.preventDefault();select(el.dataset.id,{inspector:true});
+  e.preventDefault();
+  if(!(selectionIds().length>1&&selectedIds.has(el.dataset.id)))select(el.dataset.id);
+  else{selectedId=el.dataset.id;renderNodes();updateStatus()}
+  toast("Ấn F2 để hiện thanh tùy chọn");
 });
 
 /* ---------- library / maps ---------- */
@@ -1452,7 +1647,7 @@ $("#mapList").addEventListener("click",e=>{
 });
 function switchMap(id){
   finishEdit(true);
-  state.activeId=id;selectedId=map().rootId;undoStack=[];redoStack=[];syncUndoBtns();
+  state.activeId=id;selectedId=map().rootId;selectedIds=new Set([selectedId]);undoStack=[];redoStack=[];syncUndoBtns();
   applyStyle(map().style||"modern",{recolor:false,save:false});
   $("#mapTitle").value=map().title;
   currentPos.clear();relayout(false);fitView(true);syncInspector();save();
@@ -2361,6 +2556,429 @@ function exportPNG(transparent=false){
     toast(transparent?"Đã xuất PNG trong suốt (không nền)":"Đã xuất ảnh PNG");
   },"image/png");
 }
+
+/* ---------- standalone HTML viewer export (send to anyone, no server needed) ---------- */
+function exportHTML(){
+  const st=styleById(currentStyleId);
+  const payload={
+    title:map().title,rootId:map().rootId,nodes:JSON.parse(JSON.stringify(map().nodes)),
+    layout:state.layout,theme:state.theme,exportedAt:new Date().toISOString(),
+    style:{accent:st.accent,accent2:st.accent2,bg:st.bg,bg2:st.bg2,radius:st.radius,
+      rootRadius:st.rootRadius,linkW:st.linkW,palette:st.palette}
+  };
+  const dataJson=JSON.stringify(payload).replace(/</g,"\\u003c");
+  const html=`<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ — Mindmap</title>
+<style>
+:root{--accent:__ACCENT__;--accent2:__ACCENT2__;--bg:__BG__;--bg2:__BG2__;
+--radius:__RADIUS__px;--root-radius:__ROOT_RADIUS__px;
+--text:#1b1e2e;--muted:#6b7086;--surface:rgba(255,255,255,.9);--node-bg:#fff;
+--border:rgba(27,30,46,.12);--shadow:0 10px 34px rgba(31,34,64,.16)}
+body.dark{--text:#eef0ff;--muted:#9aa1bd;--surface:rgba(28,32,52,.92);--node-bg:#222741;
+--border:rgba(238,240,255,.14);--shadow:0 12px 36px rgba(0,0,0,.45)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--text);
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+background:radial-gradient(900px 600px at 12% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 60%),
+radial-gradient(800px 560px at 105% 110%,color-mix(in srgb,var(--accent2) 15%,transparent),transparent 60%),
+linear-gradient(160deg,var(--bg),var(--bg2))}
+header{position:fixed;inset:0 0 auto 0;min-height:60px;z-index:20;display:flex;align-items:center;gap:10px;
+flex-wrap:wrap;padding:9px 14px;background:var(--surface);backdrop-filter:blur(14px);
+border-bottom:1px solid var(--border)}
+header h1{font-size:16px;margin:0;letter-spacing:-.02em;max-width:38vw;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+header .sub{font-size:11.5px;color:var(--muted)}
+.spacer{flex:1}
+button,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:11px;padding:8px 12px;
+font-size:13px;font-weight:650;cursor:pointer;transition:.18s}
+.btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+#search{border:1px solid var(--border);background:rgba(127,132,165,.1);border-radius:11px;
+padding:8px 12px;outline:none;width:190px;font-size:13.5px}
+#search:focus{border-color:var(--accent);box-shadow:0 0 0 3.5px color-mix(in srgb,var(--accent) 22%,transparent)}
+#stage{position:fixed;inset:0;overflow:hidden;cursor:grab;touch-action:none;
+background-image:radial-gradient(color-mix(in srgb,var(--text) 16%,transparent) 1.3px,transparent 1.3px)}
+#stage.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#links{position:absolute;left:0;top:0;width:2px;height:2px;overflow:visible;pointer-events:none}
+#links path{fill:none;stroke-linecap:round}
+.node{position:absolute;left:0;top:0;user-select:none;-webkit-user-select:none}
+.card{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+padding:10px 16px;border-radius:var(--radius);background:var(--node-bg);color:var(--text);
+border:1.5px solid var(--border);box-shadow:0 4px 16px rgba(31,34,64,.12);
+font-size:14.5px;font-weight:550;line-height:1.35;cursor:pointer;word-break:break-word}
+.node:hover .card{border-color:var(--branch)}
+.node.selected .card{border-color:var(--branch);
+box-shadow:0 0 0 3.5px color-mix(in srgb,var(--branch) 32%,transparent),0 14px 30px rgba(31,34,64,.22)}
+.node.match .card{outline:3px solid #f5a623;outline-offset:3px}
+.node.level-0 .card{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;
+border-radius:var(--root-radius);font-size:19px;font-weight:800;padding:17px 28px;
+box-shadow:0 16px 38px color-mix(in srgb,var(--accent) 45%,transparent)}
+.node.level-1 .card{background:var(--branch);color:#fff;border:0;font-weight:700;font-size:15.5px;
+border-radius:calc(var(--radius) + 2px);padding:12px 20px;
+box-shadow:0 10px 26px color-mix(in srgb,var(--branch) 45%,transparent)}
+.node.done .label{text-decoration:line-through;opacity:.55}
+.badges{color:var(--muted);font-size:11px}
+.level-0 .badges,.level-1 .badges{color:rgba(255,255,255,.85)}
+.collapse{position:absolute;top:50%;transform:translateY(-50%);z-index:3;min-width:22px;height:22px;
+padding:0 5px;border-radius:99px;display:grid;place-items:center;background:var(--surface);
+border:1.5px solid var(--branch);color:var(--branch);font-size:12px;font-weight:800;cursor:pointer}
+.side-right .collapse{right:-13px}.side-left .collapse{left:-13px}
+#detail{position:fixed;left:50%;bottom:18px;transform:translate(-50%,16px);z-index:25;
+width:min(560px,92vw);background:var(--surface);backdrop-filter:blur(14px);border:1px solid var(--border);
+border-radius:17px;box-shadow:var(--shadow);padding:14px 17px;opacity:0;pointer-events:none;transition:.3s}
+#detail.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#detail h2{font-size:15.5px;margin:0 26px 5px 0}
+#detail p{margin:4px 0;font-size:13.5px;line-height:1.55;color:var(--muted);white-space:pre-wrap}
+#detail a{color:var(--accent);font-weight:650;word-break:break-all}
+#detailClose{position:absolute;top:8px;right:10px;border:0;background:none;font-size:17px;cursor:pointer;color:var(--muted)}
+#hint{position:fixed;left:14px;bottom:14px;z-index:15;font-size:12px;color:var(--muted);
+background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:7px 13px}
+@media(max-width:720px){header h1{max-width:52vw}.sub{display:none}#search{width:130px}
+.btn{padding:7px 9px;font-size:12.5px}#hint{display:none}}
+@media print{header,#hint,#detail{display:none}#stage{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title"></h1><div class="sub" id="meta"></div></div>
+  <div class="spacer"></div>
+  <input id="search" placeholder="Tìm ý tưởng… (Enter)" aria-label="Tìm ý tưởng">
+  <button class="btn" id="expandBtn">Mở tất cả</button>
+  <button class="btn" id="collapseBtn">Thu gọn nhánh</button>
+  <button class="btn" id="fitBtn">Vừa màn hình</button>
+  <button class="btn" id="jsonBtn" title="Tải dữ liệu để nhập lại vào Mindmap Studio">Tải JSON</button>
+</header>
+<main id="stage"><div id="world"><svg id="links"></svg><div id="nodes"></div></div></main>
+<div id="hint">Kéo nền để di chuyển · Cuộn / chụm để phóng to · Bấm ý để xem chi tiết · Nhấp đúp để thu gọn</div>
+<aside id="detail"><button id="detailClose" aria-label="Đóng">✕</button><h2 id="dTitle"></h2><p id="dBody"></p></aside>
+<script>
+"use strict";
+var DATA=__DATA__;
+var nodes=DATA.nodes,rootId=DATA.rootId;
+var collapsed=new Set(Object.keys(nodes).filter(function(id){return nodes[id].collapsed}));
+var selectedId=rootId,positions=new Map(),info=new Map();
+var view={x:innerWidth/2,y:innerHeight/2,k:1},viewTarget={x:view.x,y:view.y,k:1};
+var stage=document.getElementById("stage"),world=document.getElementById("world");
+var nodesEl=document.getElementById("nodes"),linksEl=document.getElementById("links");
+if(DATA.theme==="dark")document.body.classList.add("dark");
+document.getElementById("title").textContent=DATA.title;
+document.getElementById("meta").textContent=Object.keys(nodes).length+" ý tưởng · xuất từ Mindmap Studio · "+
+  new Date(DATA.exportedAt).toLocaleDateString("vi-VN");
+function node(id){return nodes[id]}
+function descendants(id,acc){acc=acc||[];node(id).children.forEach(function(c){acc.push(c);descendants(c,acc)});return acc}
+function levelOf(id){var l=0,n=node(id);while(n&&n.parent){l++;n=node(n.parent)}return l}
+function branchColor(id){
+  var n=node(id);if(!n||!n.parent)return DATA.style.accent;
+  while(n){if(n.color)return n.color;n=node(n.parent)}
+  var idx=node(rootId).children.indexOf(id);
+  return DATA.style.palette[Math.max(0,idx)%DATA.style.palette.length];
+}
+function visibleChildren(n){return collapsed.has(n.id)?[]:n.children}
+var measure=document.createElement("canvas").getContext("2d");
+function wrap(text,maxW,font){
+  measure.font=font;var lines=[];
+  String(text||"").split("\\n").forEach(function(par){
+    var words=par.split(/\\s+/).filter(Boolean);
+    if(!words.length){lines.push("");return}
+    var line=words[0];
+    for(var i=1;i<words.length;i++){
+      var test=line+" "+words[i];
+      if(measure.measureText(test).width>maxW&&line){lines.push(line);line=words[i]}else line=test;
+    }
+    lines.push(line);
+  });
+  return lines;
+}
+function computeLayout(){
+  positions=new Map();info=new Map();
+  function size(id){
+    var n=node(id),lv=levelOf(id);
+    var maxW=lv===0?270:lv===1?230:215;
+    var font=lv===0?"800 19px system-ui":lv===1?"700 15.5px system-ui":"550 14.5px system-ui";
+    var label=(n.icon?n.icon+" ":"")+n.text;
+    var lines=wrap(label,maxW-(lv===0?56:lv===1?40:32),font);
+    measure.font=font;
+    var textW=30;lines.forEach(function(l){textW=Math.max(textW,measure.measureText(l).width)});
+    var w=Math.max(lv===0?150:86,Math.min(maxW,textW+(lv===0?58:lv===1?42:34)));
+    var h=Math.max(lv===0?56:lv===1?46:40,lines.length*(lv===0?25:20)+(lv===0?30:20));
+    info.set(id,{w:w,h:h,lines:lines,level:lv,side:"right",color:branchColor(id)});
+    return info.get(id);
+  }
+  function subtreeH(id){
+    var s=size(id),kids=visibleChildren(node(id));
+    if(!kids.length)return s.h;
+    var sum=0;kids.forEach(function(c){sum+=subtreeH(c)});
+    return Math.max(s.h,sum+17*(kids.length-1));
+  }
+  function place(id,cx,cy,side){
+    var n=node(id),s=info.get(id);s.side=side;
+    positions.set(id,{x:cx+(n.dx||0),y:cy+(n.dy||0)});
+    var kids=visibleChildren(n);if(!kids.length)return;
+    var heights=kids.map(subtreeH),total=0;
+    heights.forEach(function(h){total+=h});total+=17*(kids.length-1);
+    var y=cy-total/2;
+    kids.forEach(function(cid,i){
+      var cs=info.get(cid),dir=side==="left"?-1:1;
+      place(cid,cx+dir*(s.w/2+74+cs.w/2),y+heights[i]/2,side);
+      y+=heights[i]+17;
+    });
+  }
+  var root=node(rootId);size(rootId);
+  positions.set(rootId,{x:root.dx||0,y:root.dy||0});
+  info.get(rootId).side="root";
+  var kids=visibleChildren(root),left=[],right=[];
+  if(DATA.layout==="right")right=kids;
+  else{
+    var lh=0,rh=0;
+    kids.forEach(function(id){
+      var h=subtreeH(id),pref=node(id).side;
+      if(pref==="left"||(pref!=="right"&&lh<rh)){left.push(id);lh+=h}else{right.push(id);rh+=h}
+    });
+  }
+  function placeSide(list,side){
+    if(!list.length)return;
+    var heights=list.map(subtreeH),total=0;
+    heights.forEach(function(h){total+=h});total+=17*(list.length-1);
+    var y=-total/2,rs=info.get(rootId);
+    list.forEach(function(cid,i){
+      var cs=info.get(cid),dir=side==="left"?-1:1;
+      place(cid,dir*(rs.w/2+74+cs.w/2),y+heights[i]/2,side);
+      y+=heights[i]+17;
+    });
+  }
+  placeSide(right,"right");placeSide(left,"left");
+}
+function bounds(){
+  var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  positions.forEach(function(p,id){
+    var i=info.get(id);
+    minX=Math.min(minX,p.x-i.w/2);maxX=Math.max(maxX,p.x+i.w/2);
+    minY=Math.min(minY,p.y-i.h/2);maxY=Math.max(maxY,p.y+i.h/2);
+  });
+  return{minX:minX,minY:minY,maxX:maxX,maxY:maxY,w:maxX-minX,h:maxY-minY,
+    cx:(minX+maxX)/2,cy:(minY+maxY)/2};
+}
+function render(){
+  computeLayout();
+  nodesEl.innerHTML="";linksEl.innerHTML="";
+  positions.forEach(function(p,id){
+    var n=node(id);if(!n.parent||!positions.has(n.parent))return;
+    var a=positions.get(n.parent),ai=info.get(n.parent),bi=info.get(id);
+    var dir=bi.side==="left"?-1:1;
+    var x1=a.x+dir*ai.w/2,y1=a.y,x2=p.x-dir*bi.w/2,y2=p.y;
+    var bend=Math.max(34,Math.abs(x2-x1)*.5);
+    var path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d","M "+x1+" "+y1+" C "+(x1+dir*bend)+" "+y1+", "+(x2-dir*bend)+" "+y2+", "+x2+" "+y2);
+    path.setAttribute("stroke",bi.color);
+    path.setAttribute("stroke-width",bi.level===1?DATA.style.linkW+.8:DATA.style.linkW-.2);
+    path.setAttribute("opacity",bi.level===1?.9:.65);
+    linksEl.appendChild(path);
+  });
+  positions.forEach(function(p,id){
+    var n=node(id),inf=info.get(id);
+    var el=document.createElement("div");
+    el.className="node level-"+Math.min(inf.level,3)+" side-"+(inf.side==="left"?"left":"right")+
+      (id===selectedId?" selected":"")+(n.done?" done":"");
+    el.dataset.id=id;
+    el.style.setProperty("--branch",inf.color);
+    el.style.zIndex=String(30-inf.level);
+    el.style.transform="translate("+(p.x-inf.w/2)+"px,"+(p.y-inf.h/2)+"px)";
+    var card=document.createElement("div");card.className="card";
+    card.style.width=inf.w+"px";card.style.minHeight=inf.h+"px";
+    if(inf.level>=2)card.style.borderColor=id===selectedId?inf.color:"";
+    if(n.icon){var ic=document.createElement("span");ic.textContent=n.icon;card.appendChild(ic)}
+    var label=document.createElement("span");label.className="label";label.textContent=n.text;card.appendChild(label);
+    var badges=[];
+    if(n.note)badges.push("📝");if(n.link)badges.push("🔗");if(n.done)badges.push("✓");
+    if(badges.length){var b=document.createElement("span");b.className="badges";
+      b.textContent=badges.join(" ");card.appendChild(b)}
+    el.appendChild(card);
+    if(n.children.length&&inf.level>0){
+      var btn=document.createElement("button");btn.className="collapse";
+      btn.textContent=collapsed.has(id)?"+"+descendants(id).length:"−";
+      btn.title=collapsed.has(id)?"Mở nhánh":"Thu gọn nhánh";
+      btn.addEventListener("click",function(e){e.stopPropagation();toggle(id)});
+      el.appendChild(btn);
+    }
+    el.addEventListener("click",function(e){e.stopPropagation();select(id,true)});
+    el.addEventListener("dblclick",function(e){e.stopPropagation();toggle(id)});
+    nodesEl.appendChild(el);
+  });
+  draw();
+}
+function draw(){
+  world.style.transform="translate("+view.x+"px,"+view.y+"px) scale("+view.k+")";
+  var grid=26*view.k;
+  stage.style.backgroundSize=grid+"px "+grid+"px";
+  stage.style.backgroundPosition=(view.x%grid)+"px "+(view.y%grid)+"px";
+}
+var raf=null;
+function requestDraw(){
+  if(raf)return;
+  raf=requestAnimationFrame(function(){
+    raf=null;
+    var dx=viewTarget.x-view.x,dy=viewTarget.y-view.y,dk=viewTarget.k-view.k;
+    if(Math.abs(dx)>.05||Math.abs(dy)>.05||Math.abs(dk)>.0004){
+      view.x+=dx*.22;view.y+=dy*.22;view.k+=dk*.22;draw();requestDraw();
+    }else{view={x:viewTarget.x,y:viewTarget.y,k:viewTarget.k};draw()}
+  });
+}
+function fit(instant){
+  var b=bounds(),r=stage.getBoundingClientRect();
+  var k=Math.max(.12,Math.min(1.15,Math.min((r.width-70)/Math.max(b.w,1),(r.height-150)/Math.max(b.h,1))));
+  viewTarget={x:r.width/2-b.cx*k,y:(r.height+36)/2-b.cy*k,k:k};
+  if(instant)view={x:viewTarget.x,y:viewTarget.y,k:viewTarget.k};
+  requestDraw();
+}
+function centerOn(id){
+  var p=positions.get(id);if(!p)return;
+  var r=stage.getBoundingClientRect(),k=Math.max(viewTarget.k,.85);
+  viewTarget={x:r.width/2-p.x*k,y:r.height/2-p.y*k,k:k};requestDraw();
+}
+function select(id,showDetail){
+  selectedId=id;render();
+  if(!showDetail)return;
+  var n=node(id),body=[];
+  if(n.done)body.push("✓ Đã hoàn thành");
+  if(n.note)body.push(n.note);
+  document.getElementById("dTitle").textContent=(n.icon?n.icon+" ":"")+n.text;
+  var dBody=document.getElementById("dBody");dBody.textContent=body.join("\\n");
+  if(n.link){
+    if(body.length)dBody.appendChild(document.createElement("br"));
+    var a=document.createElement("a");a.href=n.link;a.target="_blank";a.rel="noopener";
+    a.textContent=n.link;dBody.appendChild(a);
+  }
+  if(!body.length&&!n.link)dBody.textContent="Nhấp đúp để thu gọn / mở nhánh này.";
+  document.getElementById("detail").classList.add("open");
+}
+function toggle(id){
+  var n=node(id);if(!n||!n.children.length||!n.parent)return;
+  if(collapsed.has(id))collapsed.delete(id);else collapsed.add(id);
+  selectedId=id;render();
+}
+document.getElementById("detailClose").addEventListener("click",function(){
+  document.getElementById("detail").classList.remove("open");
+});
+document.getElementById("fitBtn").addEventListener("click",function(){fit(false)});
+document.getElementById("expandBtn").addEventListener("click",function(){collapsed.clear();render();fit(false)});
+document.getElementById("collapseBtn").addEventListener("click",function(){
+  collapsed.clear();
+  node(rootId).children.forEach(function(id){if(node(id).children.length)collapsed.add(id)});
+  render();fit(false);
+});
+document.getElementById("jsonBtn").addEventListener("click",function(){
+  var map={id:"shared",title:DATA.title,rootId:rootId,nodes:nodes,
+    created:Date.now(),updated:Date.now(),view:null,style:"modern"};
+  var blob=new Blob([JSON.stringify(map,null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=DATA.title.replace(/[\\\\/:*?"<>|]/g,"")+".json";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
+});
+var pointers=new Map(),pan=null,pinch=null;
+stage.addEventListener("pointerdown",function(e){
+  if(e.target.closest(".node"))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);
+  if(pointers.size===2){
+    var pts=[...pointers.values()];
+    pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
+      cx:(pts[0].x+pts[1].x)/2,cy:(pts[0].y+pts[1].y)/2};
+    pan=null;
+  }else{
+    pan={x:e.clientX,y:e.clientY};
+    stage.classList.add("panning");
+  }
+});
+stage.addEventListener("pointermove",function(e){
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size===2){
+    var pts=[...pointers.values()];
+    var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    var cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2;
+    zoomAt(cx,cy,d/pinch.d);
+    viewTarget.x+=cx-pinch.cx;viewTarget.y+=cy-pinch.cy;
+    pinch={d:d,cx:cx,cy:cy};requestDraw();return;
+  }
+  if(!pan)return;
+  viewTarget.x+=e.clientX-pan.x;viewTarget.y+=e.clientY-pan.y;
+  view.x+=e.clientX-pan.x;view.y+=e.clientY-pan.y;
+  pan={x:e.clientX,y:e.clientY};requestDraw();
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)pinch=null;
+  if(pointers.size===0){pan=null;stage.classList.remove("panning")}
+}
+stage.addEventListener("pointerup",endPointer);
+stage.addEventListener("pointercancel",endPointer);
+function zoomAt(sx,sy,factor){
+  var r=stage.getBoundingClientRect(),px=sx-r.left,py=sy-r.top;
+  var k2=Math.max(.12,Math.min(2.6,viewTarget.k*factor)),ratio=k2/viewTarget.k;
+  viewTarget.x=px-(px-viewTarget.x)*ratio;
+  viewTarget.y=py-(py-viewTarget.y)*ratio;
+  viewTarget.k=k2;requestDraw();
+}
+stage.addEventListener("wheel",function(e){
+  e.preventDefault();
+  if(e.ctrlKey||e.metaKey||Math.abs(e.deltaY)>Math.abs(e.deltaX))
+    zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0016));
+  else{viewTarget.x-=e.deltaX;viewTarget.y-=e.deltaY;requestDraw()}
+},{passive:false});
+function stripAccents(s){
+  return String(s).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+    .replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+}
+var matches=[],matchIndex=-1;
+var searchInput=document.getElementById("search");
+searchInput.addEventListener("input",function(){
+  var q=stripAccents(searchInput.value.trim());
+  matches=q?Object.keys(nodes).filter(function(id){
+    return stripAccents(nodes[id].text+" "+(nodes[id].note||"")).includes(q);
+  }):[];
+  matchIndex=-1;
+  document.querySelectorAll(".node").forEach(function(el){
+    el.classList.toggle("match",matches.includes(el.dataset.id));
+  });
+});
+searchInput.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"||!matches.length)return;
+  matchIndex=(matchIndex+1)%matches.length;
+  var id=matches[matchIndex],n=node(id);
+  while(n&&n.parent){collapsed.delete(n.parent);n=node(n.parent)}
+  select(id,true);centerOn(id);
+  document.querySelectorAll(".node").forEach(function(el){
+    el.classList.toggle("match",matches.includes(el.dataset.id));
+  });
+});
+document.addEventListener("keydown",function(e){
+  if(document.activeElement===searchInput)return;
+  if(e.key==="f"||e.key==="F"||e.key==="0")fit(false);
+  else if(e.key==="+"||e.key==="=")zoomAt(innerWidth/2,innerHeight/2,1.2);
+  else if(e.key==="-")zoomAt(innerWidth/2,innerHeight/2,1/1.2);
+  else if(e.key==="Escape")document.getElementById("detail").classList.remove("open");
+});
+addEventListener("resize",function(){draw()});
+render();fit(true);
+<\/script>
+</body>
+</html>`;
+  const out=html
+    .replace("__TITLE__",esc(map().title))
+    .replace("__ACCENT__",st.accent).replace("__ACCENT2__",st.accent2)
+    .replace("__BG__",st.bg).replace("__BG2__",st.bg2)
+    .replace("__RADIUS__",st.radius).replace("__ROOT_RADIUS__",st.rootRadius)
+    .replace("__DATA__",dataJson);
+  download(fileBase()+".html",out,"text/html");
+  toast("Đã xuất HTML — gửi file này cho người khác mở xem ngay, không cần cài app");
+}
+
 function importData(text,filename){
   // JSON: backup / single map / generic tree
   try{
@@ -2416,7 +3034,7 @@ $("#exportBtn").addEventListener("click",e=>{e.stopPropagation();$("#exportMenu"
 $("#exportMenu").addEventListener("click",e=>{
   const b=e.target.closest("[data-export]");
   if(b){closeMenus();
-    ({png:()=>exportPNG(false),"png-transparent":()=>exportPNG(true),svg:exportSVG,docx:exportDocx,xlsx:exportXlsx,pptx:exportPptx,md:()=>{download(fileBase()+".md",toMarkdown(),"text/markdown");toast("Đã xuất Markdown")},json:exportJSON})[b.dataset.export]();
+    ({png:()=>exportPNG(false),"png-transparent":()=>exportPNG(true),svg:exportSVG,docx:exportDocx,xlsx:exportXlsx,pptx:exportPptx,html:exportHTML,md:()=>{download(fileBase()+".md",toMarkdown(),"text/markdown");toast("Đã xuất Markdown")},json:exportJSON})[b.dataset.export]();
   }
 });
 $("#importBtn").addEventListener("click",()=>{closeMenus();$("#fileInput").click()});

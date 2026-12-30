@@ -10,7 +10,8 @@ Dữ liệu lưu ngay trên thiết bị của bạn (localStorage), không cầ
 - Canvas vô hạn: kéo nền để di chuyển (có quán tính), cuộn/chụm hai ngón để phóng to, bản đồ thu nhỏ (minimap).
 - Bố cục tự động hai phía hoặc một phía, chuyển động mượt khi thêm/xóa/thu gọn nhánh.
 - Thêm ý con (`Tab`), ý ngang (`Enter`), sửa tại chỗ (nhấp đúp, hoặc `F2` rồi phím `3`), xóa (`Delete`), thu gọn (`Space`), điều hướng bằng phím mũi tên.
-- **Bật/tắt thanh tùy chọn bằng phím `F2`** (phím `O` cũng dùng được) thay vì ấn chuột trái: `←`/`→` chọn, `Enter` xác nhận, phím `1`–`7` chọn nhanh; `I` mở bảng chi tiết, `V` dán văn bản, `T` kho chủ đề, `L` thư viện, `E` menu xuất, `F` vừa màn hình, `?` xem tất cả phím tắt.
+- **Thanh tùy chọn chỉ hiện khi ấn `F2`** (ấn `F2` lần nữa hoặc `Esc` để ẩn; chuột trái/right-click không làm hiện option): `←`/`→` chọn, `Enter` xác nhận, phím `1`–`7` chọn nhanh (`5` mở bảng chi tiết); `V` dán văn bản, `T` kho chủ đề, `L` thư viện, `E` menu xuất, `F` vừa màn hình, `?` xem tất cả phím tắt.
+- **Quét vùng chọn nhiều đối tượng**: giữ `Shift` rồi kéo chuột quanh các ý (hoặc bật nút quét vùng ở góc dưới trái, tiện cho cảm ứng), `Ctrl`+click để thêm/bỏ từng ý, `Ctrl+A` chọn tất cả ý đang hiện. Nhóm đã chọn có thể kéo di chuyển cùng nhau, nhân bản, thu gọn/mở, xóa, đổi màu/biểu tượng/đánh dấu hoàn thành hàng loạt; `Esc` bỏ chọn nhiều.
 - Kéo thả một ý lên ý khác để chuyển nhánh; kéo ra chỗ trống để đặt vị trí tự do.
 - Nhiều sơ đồ trong thư viện, 14 mẫu sẵn: trống, kế hoạch dự án, học một chủ đề, brainstorm, SWOT, kế hoạch cá nhân, kế hoạch tuần, ra quyết định, giải quyết vấn đề, đọc sách, thuyết trình, du lịch, kinh doanh nhỏ, học ngoại ngữ.
 - **Dán văn bản → tạo mindmap**: bấm **Từ văn bản** (hoặc dán thẳng Ctrl+V khi đang ở canvas), dán bài viết/ghi chú/dàn ý, xem trước cấu trúc rồi tạo sơ đồ; app tự nhận diện tiêu đề, ý chính theo đoạn văn hoặc dàn ý gạch đầu dòng, ý phụ từ các câu quan trọng. Có mức Gọn/Chi tiết và văn bản mẫu để thử. Xử lý ngay trên thiết bị, văn bản gốc được lưu vào ghi chú của ý trung tâm.
@@ -20,6 +21,7 @@ Dữ liệu lưu ngay trên thiết bị của bạn (localStorage), không cầ
 - Tìm kiếm ý tưởng (`Ctrl K`), hoàn tác/làm lại (`Ctrl Z` / `Ctrl Shift Z`), nhân bản nhánh (`Ctrl D`).
 - Xuất ảnh PNG chất lượng cao, SVG vector, Markdown dàn ý, JSON sao lưu; nhập lại JSON/Markdown.
 - Xuất **Office có thu gọn / mở rộng**: Word (`.docx`) theo cấp tiêu đề Heading 1–6 (bấm mũi tên ở tiêu đề hoặc dùng Navigation Pane để thu gọn nhánh) và Excel (`.xlsx`) theo nhóm dòng outline (bấm nút `−` / `+` ở lề trái), kèm cột ghi chú và liên kết; PowerPoint (`.pptx`) chứa ảnh mindmap PNG trong suốt (không nền) trên slide 16:9 để đặt lên mẫu slide của bạn. Cũng có xuất riêng ảnh PNG trong suốt.
+- Xuất **Web HTML (`.html`) tự chứa** để gửi cho người khác xem: một file duy nhất, không cần máy chủ hay cài app; người nhận mở bằng trình duyệt là xem được sơ đồ tương tác (kéo di chuyển, cuộn/chụm phóng to, thu gọn/mở nhánh, tìm kiếm, xem ghi chú/liên kết, tải JSON để nhập lại).
 - Giao diện sáng/tối, tối ưu điện thoại, cài được lên màn hình chính (PWA).
 
 ## Lưu ý dữ liệu

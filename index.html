@@ -131,7 +131,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node:hover .node-card{box-shadow:0 12px 28px rgba(31,34,64,.2);border-color:var(--branch,#7c5cff)}
 .node.selected .node-card{border-color:var(--branch,#7c5cff);box-shadow:0 0 0 3.5px color-mix(in srgb,var(--branch,#7c5cff) 32%,transparent),0 14px 30px rgba(31,34,64,.22)}
 .node.multi-selected .node-card{outline:2px dashed color-mix(in srgb,var(--branch,#7c5cff) 75%,white);outline-offset:3px}
-.node.primary-selected .node-card{outline:2.5px solid var(--branch,#7c5cff);outline-offset:3px}
+.node.primary-selected .node-card{outline:3px dashed var(--branch,#7c5cff);outline-offset:5px}
 .node.drop-target .node-card{border-color:var(--ok);box-shadow:0 0 0 5px rgba(31,157,99,.3);transform:scale(1.06)}
 .node.dragging{opacity:.92;z-index:40!important}
 .node.dragging .node-card{box-shadow:0 24px 44px rgba(31,34,64,.32);cursor:grabbing}
@@ -160,16 +160,23 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node.level-0 .collapse-btn{display:none}
 .node.primary-selected.side-right .collapse-btn{right:-34px}
 .node.primary-selected.side-left .collapse-btn{left:-34px}
-/* resize handles: drag to stretch / enlarge / shrink a box freely */
-.resize-handle{display:none;position:absolute;z-index:8;width:20px;height:20px;margin:-10px;
-  touch-action:none;user-select:none;-webkit-user-select:none}
-.resize-handle::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;
-  transform:translate(-50%,-50%);border-radius:50%;background:#fff;
-  border:2.5px solid var(--branch,#7c5cff);box-shadow:0 2px 8px rgba(31,34,64,.3);
-  transition:transform .15s var(--ease)}
-.resize-handle:hover::after,.resize-handle.active::after{transform:translate(-50%,-50%) scale(1.35);
+/* resize handles: big square shape handles, drag to stretch / enlarge / shrink freely */
+.resize-handle{display:block;position:absolute;z-index:9;width:34px;height:34px;margin:-17px;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  opacity:0;pointer-events:none;transition:opacity .15s var(--ease)}
+.resize-handle::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;
+  transform:translate(-50%,-50%);border-radius:4px;background:#fff;
+  border:3px solid var(--branch,#7c5cff);box-shadow:0 3px 10px rgba(31,34,64,.38);
+  transition:transform .15s var(--ease),background .15s var(--ease)}
+.resize-handle:hover::after,.resize-handle.active::after{transform:translate(-50%,-50%) scale(1.3);
   background:var(--branch,#7c5cff)}
-.node.primary-selected .resize-handle{display:block}
+.node:hover .resize-handle{opacity:.75;pointer-events:auto}
+.node.primary-selected .resize-handle{opacity:1;pointer-events:auto}
+.resize-hint{display:none;position:absolute;left:50%;top:calc(100% + 16px);z-index:10;
+  transform:translateX(-50%);width:max-content;max-width:260px;text-align:center;
+  background:#1b1e2e;color:#fff;font-size:12.5px;font-weight:750;line-height:1.35;
+  border-radius:12px;padding:7px 11px;box-shadow:var(--shadow-sm);pointer-events:none}
+.node.primary-selected.show-resize-hint .resize-hint{display:block}
 .resize-handle[data-dir="nw"]{left:0;top:0;cursor:nwse-resize}
 .resize-handle[data-dir="n"]{left:50%;top:0;cursor:ns-resize}
 .resize-handle[data-dir="ne"]{left:100%;top:0;cursor:nesw-resize}
@@ -565,7 +572,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.8.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.8.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -718,7 +725,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.8.0 ================= */
+/* ================= Mindmap Studio v1.8.1 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -764,7 +771,7 @@ let state;
 try{state=JSON.parse(localStorage.getItem(STORE_KEY))}catch(e){state=null}
 if(!state||!Array.isArray(state.maps)||!state.maps.length){
   const m=buildFromTree(TEMPLATES[5].tree,TEMPLATES[5].title);
-  state={maps:[m],activeId:m.id,theme:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light",layout:"both",hintSeen:false};
+  state={maps:[m],activeId:m.id,theme:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light",layout:"both",hintSeen:false,resizeHintSeen:false};
 }
 const map=()=>state.maps.find(m=>m.id===state.activeId)||state.maps[0];
 const node=id=>map().nodes[id];
@@ -938,11 +945,12 @@ function renderNodes(){
       el=document.createElement("div");el.className="node";el.dataset.id=id;
       el.innerHTML=`<div class="node-card"><span class="icon"></span><span class="label"></span><span class="badges"></span></div><button class="collapse-btn" aria-label="Thu gọn hoặc mở nhánh"></button>`+
         ["nw","n","ne","e","se","s","sw","w"].map(dir=>
-          `<span class="resize-handle" data-dir="${dir}" title="Kéo để đổi kích thước ô · nhấp đúp để về tự động"></span>`).join("");
+          `<span class="resize-handle" data-dir="${dir}" title="Kéo để đổi kích thước ô · nhấp đúp để về tự động"></span>`).join("")+
+        `<span class="resize-hint">↔ Kéo các ô vuông quanh shape để kéo giãn / thu nhỏ</span>`;
       nodesEl.appendChild(el);nodeEls.set(id,el);
       attachNodeEvents(el,id);
     }
-    el.className=`node level-${Math.min(inf.level,3)} side-${inf.side==="left"?"left":"right"}${selectedIds.has(id)?" selected":""}${selectedIds.size>1&&selectedIds.has(id)?" multi-selected":""}${id===selectedId?" primary-selected":""}${n.done?" done":""}${dragState&&(dragState.id===id||dragState.groupPos?.has(id))?" dragging":""}${dropTargetId===id?" drop-target":""}`;
+    el.className=`node level-${Math.min(inf.level,3)} side-${inf.side==="left"?"left":"right"}${selectedIds.has(id)?" selected":""}${selectedIds.size>1&&selectedIds.has(id)?" multi-selected":""}${id===selectedId?" primary-selected":""}${!state.resizeHintSeen?" show-resize-hint":""}${n.done?" done":""}${dragState&&(dragState.id===id||dragState.groupPos?.has(id))?" dragging":""}${dropTargetId===id?" drop-target":""}`;
     el.style.setProperty("--branch",inf.color);
     el.style.zIndex=String(30-inf.level);
     const card=el.querySelector(".node-card");
@@ -1397,10 +1405,13 @@ function attachNodeEvents(el,id){
 }
 
 /* ---------- resize boxes freely (kéo dài / to / thu nhỏ tùy ý) ---------- */
+function markResizeHintSeen(){
+  if(!state.resizeHintSeen){state.resizeHintSeen=true;save()}
+}
 function resetNodeSize(id){
   const ids=selectionIds().length>1&&selectedIds.has(id)?selectionIds():[id];
   if(!ids.some(x=>node(x)?.w||node(x)?.h)){toast("Ô đang ở kích thước tự động");return}
-  pushHistory();
+  pushHistory();markResizeHintSeen();
   ids.forEach(x=>{const n=node(x);if(n){n.w=0;n.h=0}});
   touch();relayout(true);syncInspector();
   toast(ids.length>1?`Đã đưa ${ids.length} ô về kích thước tự động`:"Đã đưa ô về kích thước tự động");
@@ -1451,10 +1462,12 @@ function updateResize(e){
 }
 function endResize(e){
   if(!resizeState||e.pointerId!==resizeState.pointerId)return;
-  const state=resizeState;resizeState=null;
+  const rs=resizeState;resizeState=null;
+  const state=rs;
   state.handle.classList.remove("active");
   $("#sizeLabel").classList.remove("open");
   if(state.moved){
+    markResizeHintSeen();
     touch();relayout(true);syncInspector();
     const inf=layoutInfo.get(state.id);
     toast(state.starts.size>1

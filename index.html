@@ -158,6 +158,41 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node.side-right .collapse-btn{right:-13px}
 .node.side-left .collapse-btn{left:-13px}
 .node.level-0 .collapse-btn{display:none}
+.node.primary-selected.side-right .collapse-btn{right:-34px}
+.node.primary-selected.side-left .collapse-btn{left:-34px}
+/* resize handles: drag to stretch / enlarge / shrink a box freely */
+.resize-handle{display:none;position:absolute;z-index:8;width:20px;height:20px;margin:-10px;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.resize-handle::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;
+  transform:translate(-50%,-50%);border-radius:50%;background:#fff;
+  border:2.5px solid var(--branch,#7c5cff);box-shadow:0 2px 8px rgba(31,34,64,.3);
+  transition:transform .15s var(--ease)}
+.resize-handle:hover::after,.resize-handle.active::after{transform:translate(-50%,-50%) scale(1.35);
+  background:var(--branch,#7c5cff)}
+.node.primary-selected .resize-handle{display:block}
+.resize-handle[data-dir="nw"]{left:0;top:0;cursor:nwse-resize}
+.resize-handle[data-dir="n"]{left:50%;top:0;cursor:ns-resize}
+.resize-handle[data-dir="ne"]{left:100%;top:0;cursor:nesw-resize}
+.resize-handle[data-dir="e"]{left:100%;top:50%;cursor:ew-resize}
+.resize-handle[data-dir="se"]{left:100%;top:100%;cursor:nwse-resize}
+.resize-handle[data-dir="s"]{left:50%;top:100%;cursor:ns-resize}
+.resize-handle[data-dir="sw"]{left:0;top:100%;cursor:nesw-resize}
+.resize-handle[data-dir="w"]{left:0;top:50%;cursor:ew-resize}
+#sizeLabel{position:fixed;z-index:60;display:none;transform:translate(-50%,-130%);
+  background:#1b1e2e;color:#fff;font-size:12px;font-weight:750;border-radius:99px;
+  padding:5px 11px;pointer-events:none;box-shadow:var(--shadow-sm);white-space:nowrap}
+#sizeLabel.open{display:block}
+.size-row{display:flex;align-items:center;gap:7px}
+.size-row input{width:0;flex:1;padding:9px 10px;border-radius:11px;border:1px solid var(--border);
+  background:rgba(127,132,165,.09);outline:none;text-align:center}
+.size-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3.5px rgba(124,92,255,.15)}
+.size-row button{padding:9px 12px;border-radius:11px;border:1px solid var(--border);
+  font-weight:700;color:var(--muted);transition:.18s}
+.size-row button:hover{color:var(--accent);border-color:var(--accent)}
+.field-hint{display:block;margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.font-row{display:flex;align-items:center;gap:10px}
+.font-row input[type="range"]{flex:1;accent-color:var(--accent)}
+.font-row b{min-width:44px;text-align:right;font-size:13px}
 .node-editor{width:100%;min-width:130px;border:0;outline:none;background:transparent;color:inherit;
   font:inherit;font-weight:inherit;text-align:center;resize:none;padding:0;line-height:1.35}
 
@@ -503,7 +538,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <div class="hint" id="hint">
   <button id="hintClose" aria-label="Đóng gợi ý">✕</button>
   <b>Mẹo nhanh</b><br>
-  <kbd>Shift</kbd> + kéo để quét vùng chọn nhiều ý<br>
+  <kbd>Shift</kbd> + kéo quét vùng · Kéo chấm quanh ô để đổi kích thước<br>
   <kbd>F2</kbd> hiện/ẩn tùy chọn · <kbd>←</kbd><kbd>→</kbd> chọn · <kbd>Enter</kbd> xác nhận<br>
   <kbd>?</kbd> xem tất cả phím tắt · Kéo nền để di chuyển
 </div>
@@ -530,7 +565,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.7.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v1.8.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -543,6 +578,18 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <div class="field"><label>Biểu tượng</label><div class="icon-row" id="iconRow"></div></div>
   <div class="field"><label>Ghi chú</label><textarea id="insNote" rows="3" placeholder="Ghi thêm chi tiết, ý phụ, nhắc việc…"></textarea></div>
   <div class="field"><label>Liên kết</label><input type="text" id="insLink" placeholder="https://…"></div>
+  <div class="field"><label>Kích thước ô (rộng × cao, px)</label>
+    <div class="size-row">
+      <input type="number" id="insWidth" min="72" max="760" step="2" placeholder="Rộng" aria-label="Chiều rộng ô">
+      <span>×</span>
+      <input type="number" id="insHeight" min="34" max="560" step="2" placeholder="Cao" aria-label="Chiều cao ô">
+      <button type="button" id="insSizeReset" title="Trở về kích thước tự động">Auto</button>
+    </div>
+    <small class="field-hint">Hoặc kéo trực tiếp các chấm quanh ô đang chọn để kéo dài, phóng to, thu nhỏ tùy ý. Nhấp đúp vào một chấm để về kích thước tự động.</small>
+  </div>
+  <div class="field"><label>Cỡ chữ trong ô</label>
+    <div class="font-row"><input type="range" id="insFontScale" min="70" max="180" step="5" value="100" aria-label="Cỡ chữ trong ô"><b id="insFontScaleVal">100%</b></div>
+  </div>
   <div class="switch-row"><span>Đánh dấu hoàn thành</span><button class="switch" id="insDone" role="switch" aria-checked="false" aria-label="Đánh dấu hoàn thành"></button></div>
   <div class="inspector-actions">
     <button class="btn btn-primary" data-ins="child"><svg class="ic"><use href="#i-child"/></svg>Thêm ý con</button>
@@ -640,6 +687,10 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <div class="help-row">Thêm / bỏ một ý khỏi vùng chọn<span class="keys"><kbd>Ctrl</kbd><kbd>Click</kbd></span></div>
     <div class="help-row">Chọn tất cả ý đang hiện<span class="keys"><kbd>Ctrl</kbd><kbd>A</kbd></span></div>
     <div class="help-row">Bỏ chọn nhiều, về một ý<span class="keys"><kbd>Esc</kbd></span></div>
+    <div class="help-group">Kích thước ô</div>
+    <div class="help-row">Kéo các chấm quanh ô đang chọn để kéo dài / phóng to / thu nhỏ<span class="keys"><kbd>Kéo chuột</kbd></span></div>
+    <div class="help-row">Trở về kích thước tự động<span class="keys"><kbd>Nhấp đúp chấm</kbd></span></div>
+    <div class="help-row">Đổi rộng / cao chính xác và cỡ chữ (trong bảng chi tiết)<span class="keys"><kbd>F2</kbd><kbd>5</kbd></span></div>
     <div class="help-group">Chỉnh sửa sơ đồ</div>
     <div class="help-row">Di chuyển giữa các ý<span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
     <div class="help-row">Thêm ý con<span class="keys"><kbd>Tab</kbd></span></div>
@@ -661,12 +712,13 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   </div>
 </div>
 
+<div id="sizeLabel" aria-hidden="true"></div>
 <div id="toast"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.7.0 ================= */
+/* ================= Mindmap Studio v1.8.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -678,7 +730,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- data ---------- */
-function makeNode(text,parent=null,extra={}){return{id:uid(),text,parent,children:[],color:"",icon:"",note:"",link:"",done:false,collapsed:false,side:"",dx:0,dy:0,...extra}}
+function makeNode(text,parent=null,extra={}){return{id:uid(),text,parent,children:[],color:"",icon:"",note:"",link:"",done:false,collapsed:false,side:"",dx:0,dy:0,w:0,h:0,fontScale:1,...extra}}
 function buildFromTree(tree,title){
   const nodes={};let root=null;
   const walk=(t,parent)=>{
@@ -775,19 +827,35 @@ function wrapText(text,maxW,font){
 let targetPos=new Map(),currentPos=new Map(),layoutInfo=new Map();
 let animStart=0,animFrom=new Map(),animating=false;
 const GAP_X=74,GAP_Y=17;
+function nodeSizeLimits(lv){
+  return lv===0?{minW:110,maxW:760,minH:44,maxH:560}
+               :{minW:72,maxW:680,minH:34,maxH:560};
+}
 function computeLayout(){
   const m=map(),info=new Map();
   const size=id=>{
-    const n=node(id),lv=levelOf(id);
-    const maxW=lv===0?270:lv===1?230:215;
-    const font=lv===0?"800 19px system-ui":lv===1?"700 15.5px system-ui":"550 14.5px system-ui";
+    const n=node(id),lv=levelOf(id),lim=nodeSizeLimits(lv);
+    const autoMaxW=lv===0?270:lv===1?230:215;
+    const fontScale=clamp(Number(n.fontScale)||1,.7,1.8);
+    const fontSize=(lv===0?19:lv===1?15.5:14.5)*fontScale;
+    const lineHeight=(lv===0?25:20)*fontScale;
+    const font=`${lv===0?800:lv===1?700:550} ${fontSize}px system-ui`;
+    const padX=lv===0?56:lv===1?40:32;
     const label=(n.icon?n.icon+" ":"")+n.text;
-    const lines=wrapText(label,maxW-(lv===0?56:lv===1?40:32),font);
-    measureCtx.font=font;
-    const textW=Math.max(...lines.map(l=>measureCtx.measureText(l).width),30);
-    const w=clamp(textW+(lv===0?58:lv===1?42:34),lv===0?150:86,maxW);
-    const h=Math.max(lv===0?56:lv===1?46:40,lines.length*(lv===0?25:20)+(lv===0?30:20));
-    info.set(id,{w,h,lines,level:lv,side:"right",color:branchColor(id)});
+    let w;
+    if(Number(n.w)>0)w=clamp(Number(n.w),lim.minW,lim.maxW);
+    else{
+      const autoLines=wrapText(label,autoMaxW-padX,font);
+      measureCtx.font=font;
+      const textW=Math.max(...autoLines.map(l=>measureCtx.measureText(l).width),30);
+      w=clamp(textW+(lv===0?58:lv===1?42:34),lv===0?150:86,autoMaxW);
+    }
+    const lines=wrapText(label,Math.max(34,w-padX),font);
+    const contentH=Math.max((lv===0?56:lv===1?46:40)*Math.min(fontScale,1.25),
+      lines.length*lineHeight+(lv===0?30:20));
+    const h=Number(n.h)>0?clamp(Math.max(Number(n.h),contentH),lim.minH,lim.maxH):contentH;
+    info.set(id,{w,h,lines,level:lv,side:"right",color:branchColor(id),
+      fontSize,lineHeight,fontScale,customSize:Number(n.w)>0||Number(n.h)>0});
     return info.get(id);
   };
   const subtreeH=id=>{
@@ -868,7 +936,9 @@ function renderNodes(){
     let el=nodeEls.get(id);
     if(!el){
       el=document.createElement("div");el.className="node";el.dataset.id=id;
-      el.innerHTML=`<div class="node-card"><span class="icon"></span><span class="label"></span><span class="badges"></span></div><button class="collapse-btn" aria-label="Thu gọn hoặc mở nhánh"></button>`;
+      el.innerHTML=`<div class="node-card"><span class="icon"></span><span class="label"></span><span class="badges"></span></div><button class="collapse-btn" aria-label="Thu gọn hoặc mở nhánh"></button>`+
+        ["nw","n","ne","e","se","s","sw","w"].map(dir=>
+          `<span class="resize-handle" data-dir="${dir}" title="Kéo để đổi kích thước ô · nhấp đúp để về tự động"></span>`).join("");
       nodesEl.appendChild(el);nodeEls.set(id,el);
       attachNodeEvents(el,id);
     }
@@ -876,10 +946,12 @@ function renderNodes(){
     el.style.setProperty("--branch",inf.color);
     el.style.zIndex=String(30-inf.level);
     const card=el.querySelector(".node-card");
-    card.style.width=inf.w+"px";card.style.minHeight=inf.h+"px";
+    card.style.width=inf.w+"px";card.style.height=inf.h+"px";card.style.minHeight=inf.h+"px";
+    card.style.fontSize=inf.fontSize+"px";
     if(inf.level>=2)card.style.borderColor=selectedIds.has(id)?inf.color:"";
     if(editingId!==id){
       el.querySelector(".icon").textContent=n.icon||"";
+      el.querySelector(".icon").style.fontSize=(inf.fontSize*1.08)+"px";
       el.querySelector(".icon").style.display=n.icon?"":"none";
       el.querySelector(".label").textContent=n.text;
       const badges=[];
@@ -1038,7 +1110,7 @@ $("#minimap").addEventListener("pointerdown",e=>{
 });
 
 /* ---------- selection & CRUD ---------- */
-let dragState=null,dropTargetId=null,inertia=null;
+let dragState=null,dropTargetId=null,inertia=null,resizeState=null;
 function selectionIds(){return[...selectedIds].filter(id=>node(id))}
 function setSelection(ids,primaryId){
   const clean=[...new Set(ids)].filter(id=>node(id));
@@ -1139,7 +1211,7 @@ function duplicateSelection(){
   if(!ids.length)return duplicateNode(map().rootId);
   pushHistory();
   const clone=(sid,parentId)=>{
-    const src=node(sid),c=makeNode(src.text,parentId,{color:src.color,icon:src.icon,note:src.note,link:src.link,done:src.done,collapsed:src.collapsed,side:src.side,dx:src.dx,dy:src.dy});
+    const src=node(sid),c=makeNode(src.text,parentId,{color:src.color,icon:src.icon,note:src.note,link:src.link,done:src.done,collapsed:src.collapsed,side:src.side,dx:src.dx,dy:src.dy,w:src.w||0,h:src.h||0,fontScale:src.fontScale||1});
     map().nodes[c.id]=c;
     src.children.forEach(ch=>clone(ch,c.id));
     return c.id;
@@ -1158,7 +1230,7 @@ function duplicateNode(id=selectedId){
   const src=node(id);if(!src)return;
   pushHistory();
   const clone=(sid,parentId)=>{
-    const s=node(sid),c=makeNode(s.text,parentId,{color:s.color,icon:s.icon,note:s.note,link:s.link,done:s.done,collapsed:s.collapsed,side:s.side});
+    const s=node(sid),c=makeNode(s.text,parentId,{color:s.color,icon:s.icon,note:s.note,link:s.link,done:s.done,collapsed:s.collapsed,side:s.side,dx:s.dx,dy:s.dy,w:s.w||0,h:s.h||0,fontScale:s.fontScale||1});
     map().nodes[c.id]=c;
     if(parentId)node(parentId).children.push(c.id);
     s.children.forEach(ch=>clone(ch,c.id));
@@ -1240,7 +1312,7 @@ function attachNodeEvents(el,id){
     if(editingId===id)return;
     if(e.button!==undefined&&e.button!==0)return;
     if(e.shiftKey||selectMode){e.stopPropagation();startMarquee(e);return}
-    if(e.target.closest(".collapse-btn"))return;
+    if(e.target.closest(".collapse-btn")||e.target.closest(".resize-handle"))return;
     e.stopPropagation();
     if(e.ctrlKey||e.metaKey){toggleSelection(id);return}
     if(selectionIds().length>1&&selectedIds.has(id)){
@@ -1307,12 +1379,92 @@ function attachNodeEvents(el,id){
   el.addEventListener("pointerup",end);
   el.addEventListener("pointercancel",end);
   el.addEventListener("dblclick",e=>{e.stopPropagation();startEdit(id)});
+  el.querySelectorAll(".resize-handle").forEach(handle=>{
+    handle.addEventListener("pointerdown",e=>{
+      e.stopPropagation();e.preventDefault();
+      if(e.shiftKey||selectMode){startMarquee(e);return}
+      startResize(e,id,handle.dataset.dir,handle);
+    });
+    handle.addEventListener("dblclick",e=>{
+      e.stopPropagation();e.preventDefault();resetNodeSize(id);
+    });
+  });
   el.querySelector(".collapse-btn").addEventListener("click",e=>{
     e.stopPropagation();
     if(selectionIds().length>1&&selectedIds.has(id)){selectedId=id;toggleCollapse(id)}
     else{select(id);toggleCollapse(id)}
   });
 }
+
+/* ---------- resize boxes freely (kéo dài / to / thu nhỏ tùy ý) ---------- */
+function resetNodeSize(id){
+  const ids=selectionIds().length>1&&selectedIds.has(id)?selectionIds():[id];
+  if(!ids.some(x=>node(x)?.w||node(x)?.h)){toast("Ô đang ở kích thước tự động");return}
+  pushHistory();
+  ids.forEach(x=>{const n=node(x);if(n){n.w=0;n.h=0}});
+  touch();relayout(true);syncInspector();
+  toast(ids.length>1?`Đã đưa ${ids.length} ô về kích thước tự động`:"Đã đưa ô về kích thước tự động");
+}
+function startResize(e,id,dir,handle){
+  if(editingId===id)return;
+  if(selectionIds().length>1&&selectedIds.has(id)){
+    selectedId=id;renderNodes();requestRender();syncInspector();updateStatus();
+  }else select(id);
+  const ids=selectionIds().includes(id)?selectionIds():[id];
+  const starts=new Map(ids.map(x=>{
+    const inf=layoutInfo.get(x);
+    return[x,{w:inf.w,h:inf.h,level:inf.level}];
+  }));
+  resizeState={id,dir,handle,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+    starts,primaryStart:starts.get(id),moved:false};
+  handle.classList.add("active");
+  handle.setPointerCapture?.(e.pointerId);
+  showSizeLabel(id);
+}
+function showSizeLabel(id){
+  const inf=layoutInfo.get(id),pos=displayPos(id),label=$("#sizeLabel");
+  if(!inf||!pos)return;
+  const r=stage.getBoundingClientRect();
+  label.style.left=(r.left+view.x+pos.x*view.k)+"px";
+  label.style.top=(r.top+view.y+(pos.y-inf.h/2)*view.k)+"px";
+  const count=resizeState?resizeState.starts.size:1;
+  label.textContent=`${Math.round(inf.w)} × ${Math.round(inf.h)} px`+(count>1?` · ${count} ô`:"");
+  label.classList.add("open");
+}
+function updateResize(e){
+  if(!resizeState||e.pointerId!==resizeState.pointerId)return;
+  const dx=(e.clientX-resizeState.startX)/view.k;
+  const dy=(e.clientY-resizeState.startY)/view.k;
+  if(!resizeState.moved&&Math.hypot(e.clientX-resizeState.startX,e.clientY-resizeState.startY)>2){
+    resizeState.moved=true;pushHistory();
+  }
+  if(!resizeState.moved)return;
+  const dir=resizeState.dir;
+  const deltaW=dir.includes("e")?2*dx:dir.includes("w")?-2*dx:0;
+  const deltaH=dir.includes("s")?2*dy:dir.includes("n")?-2*dy:0;
+  resizeState.starts.forEach((start,id)=>{
+    const n=node(id),lim=nodeSizeLimits(start.level);if(!n)return;
+    if(deltaW)n.w=Math.round(clamp(start.w+deltaW,lim.minW,lim.maxW));
+    if(deltaH)n.h=Math.round(clamp(start.h+deltaH,lim.minH,lim.maxH));
+  });
+  relayout(false);syncInspector();showSizeLabel(resizeState.id);requestRender();
+}
+function endResize(e){
+  if(!resizeState||e.pointerId!==resizeState.pointerId)return;
+  const state=resizeState;resizeState=null;
+  state.handle.classList.remove("active");
+  $("#sizeLabel").classList.remove("open");
+  if(state.moved){
+    touch();relayout(true);syncInspector();
+    const inf=layoutInfo.get(state.id);
+    toast(state.starts.size>1
+      ?`Đã đổi kích thước ${state.starts.size} ô · ô chính ${Math.round(inf.w)} × ${Math.round(inf.h)} px`
+      :`Kích thước ô: ${Math.round(inf.w)} × ${Math.round(inf.h)} px`);
+  }
+}
+document.addEventListener("pointermove",e=>{if(resizeState)updateResize(e)});
+document.addEventListener("pointerup",e=>endResize(e));
+document.addEventListener("pointercancel",e=>endResize(e));
 
 /* ---------- marquee selection (quét vùng chọn nhiều đối tượng) ---------- */
 let marqueeState=null,selectMode=false;
@@ -1557,6 +1709,18 @@ function syncInspector(){
   $("#insDone").setAttribute("aria-checked",String(!!n.done));
   $$("#swatches .swatch").forEach(s=>s.classList.toggle("on",(s.dataset.color||"")===(n.color||"")));
   $$("#iconRow button").forEach(b=>b.classList.toggle("on",(b.dataset.icon||"")===(n.icon||"")));
+  const inf=layoutInfo.get(selectedId);
+  if(document.activeElement!==$("#insWidth")){
+    $("#insWidth").value=Number(n.w)>0?Math.round(n.w):"";
+    $("#insWidth").placeholder=inf?`Rộng · auto ${Math.round(inf.w)}`:"Rộng";
+  }
+  if(document.activeElement!==$("#insHeight")){
+    $("#insHeight").value=Number(n.h)>0?Math.round(n.h):"";
+    $("#insHeight").placeholder=inf?`Cao · auto ${Math.round(inf.h)}`:"Cao";
+  }
+  const fontPct=Math.round(clamp(Number(n.fontScale)||1,.7,1.8)*100);
+  if(document.activeElement!==$("#insFontScale"))$("#insFontScale").value=fontPct;
+  $("#insFontScaleVal").textContent=fontPct+"%";
 }
 function buildSwatches(){
   const sw=$("#swatches");if(!sw)return;
@@ -1594,6 +1758,29 @@ function buildInspectorControls(){
     if(a==="child")addChild();else if(a==="sibling")addSibling();
     else if(a==="copy")duplicateNode();else if(a==="delete")deleteNode();
   }));
+  const applySizeInput=(field,raw)=>{
+    const ids=selectionIds();if(!ids.length)return;
+    pushHistory();
+    ids.forEach(id=>{
+      const n=node(id),lim=nodeSizeLimits(levelOf(id));if(!n)return;
+      if(raw===""||Number(raw)<=0)n[field]=0;
+      else n[field]=Math.round(clamp(Number(raw),
+        field==="w"?lim.minW:lim.minH,field==="w"?lim.maxW:lim.maxH));
+    });
+    touch();relayout(true);syncInspector();
+  };
+  $("#insWidth").addEventListener("change",e=>applySizeInput("w",e.target.value.trim()));
+  $("#insHeight").addEventListener("change",e=>applySizeInput("h",e.target.value.trim()));
+  $("#insSizeReset").addEventListener("click",()=>resetNodeSize(selectedId));
+  let fontHistoryArmed=false;
+  $("#insFontScale").addEventListener("input",e=>{
+    if(!fontHistoryArmed){pushHistory();fontHistoryArmed=true}
+    const scale=Number(e.target.value)/100;
+    selectionIds().forEach(id=>{if(node(id))node(id).fontScale=scale});
+    $("#insFontScaleVal").textContent=e.target.value+"%";
+    relayout(false);
+  });
+  $("#insFontScale").addEventListener("change",()=>{fontHistoryArmed=false;touch();relayout(true);syncInspector()});
   $("#inspectorClose").addEventListener("click",()=>$("#inspector").classList.remove("open"));
 }
 $("#nodeActions").addEventListener("click",e=>{
@@ -2505,10 +2692,10 @@ function exportSVG(){
     const n=node(id),inf=layoutInfo.get(id);
     const fill=inf.level===0?"url(#root)":nodeFill(id);
     const fg=inf.level<=1?"#ffffff":(dark?"#eef0ff":"#1b1e2e");
-    const fs=inf.level===0?19:inf.level===1?15.5:14.5;
+    const fs=inf.fontSize;
     const fw=inf.level===0?800:inf.level===1?700:550;
-    s+=`<rect x="${p.x-inf.w/2+ox}" y="${p.y-inf.h/2+oy}" width="${inf.w}" height="${inf.h}" rx="${inf.level===0?22:15}" fill="${fill}" stroke="${inf.level>=2?inf.color:"none"}" stroke-opacity=".45"/>`;
-    const lh=inf.level===0?25:20,startY=p.y+oy-((inf.lines.length-1)*lh)/2;
+    s+=`<rect x="${p.x-inf.w/2+ox}" y="${p.y-inf.h/2+oy}" width="${inf.w}" height="${inf.h}" rx="${inf.level===0?styleById(currentStyleId).rootRadius:styleById(currentStyleId).radius}" fill="${fill}" stroke="${inf.level>=2?inf.color:"none"}" stroke-opacity=".45"/>`;
+    const lh=inf.lineHeight,startY=p.y+oy-((inf.lines.length-1)*lh)/2;
     inf.lines.forEach((line,i)=>{
       s+=`<text x="${p.x+ox}" y="${startY+i*lh}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="${fw}" fill="${fg}">${esc(line)}</text>`;
     });
@@ -2543,9 +2730,9 @@ function renderMapCanvas({transparent=false,scale=2}={}){
     ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     if(inf.level>=2){ctx.strokeStyle=inf.color;ctx.globalAlpha=.45;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1}
     ctx.fillStyle=inf.level<=1?"#fff":(dark?"#eef0ff":"#1b1e2e");
-    ctx.font=`${inf.level===0?800:inf.level===1?700:550} ${inf.level===0?19:inf.level===1?15.5:14.5}px system-ui,sans-serif`;
+    ctx.font=`${inf.level===0?800:inf.level===1?700:550} ${inf.fontSize}px system-ui,sans-serif`;
     ctx.textAlign="center";ctx.textBaseline="middle";
-    const lh=inf.level===0?25:20;
+    const lh=inf.lineHeight;
     inf.lines.forEach((line,i)=>ctx.fillText(line,p.x,p.y-((inf.lines.length-1)*lh)/2+i*lh));
   });
   return cv;
@@ -2699,15 +2886,27 @@ function computeLayout(){
   positions=new Map();info=new Map();
   function size(id){
     var n=node(id),lv=levelOf(id);
-    var maxW=lv===0?270:lv===1?230:215;
-    var font=lv===0?"800 19px system-ui":lv===1?"700 15.5px system-ui":"550 14.5px system-ui";
+    var lim=lv===0?{minW:110,maxW:760,minH:44,maxH:560}:{minW:72,maxW:680,minH:34,maxH:560};
+    var autoMaxW=lv===0?270:lv===1?230:215;
+    var fontScale=Math.max(.7,Math.min(1.8,Number(n.fontScale)||1));
+    var fontSize=(lv===0?19:lv===1?15.5:14.5)*fontScale;
+    var lineHeight=(lv===0?25:20)*fontScale;
+    var font=(lv===0?800:lv===1?700:550)+" "+fontSize+"px system-ui";
+    var padX=lv===0?56:lv===1?40:32;
     var label=(n.icon?n.icon+" ":"")+n.text;
-    var lines=wrap(label,maxW-(lv===0?56:lv===1?40:32),font);
-    measure.font=font;
-    var textW=30;lines.forEach(function(l){textW=Math.max(textW,measure.measureText(l).width)});
-    var w=Math.max(lv===0?150:86,Math.min(maxW,textW+(lv===0?58:lv===1?42:34)));
-    var h=Math.max(lv===0?56:lv===1?46:40,lines.length*(lv===0?25:20)+(lv===0?30:20));
-    info.set(id,{w:w,h:h,lines:lines,level:lv,side:"right",color:branchColor(id)});
+    var w;
+    if(Number(n.w)>0)w=Math.max(lim.minW,Math.min(lim.maxW,Number(n.w)));
+    else{
+      var autoLines=wrap(label,autoMaxW-padX,font);
+      measure.font=font;
+      var textW=30;autoLines.forEach(function(l){textW=Math.max(textW,measure.measureText(l).width)});
+      w=Math.max(lv===0?150:86,Math.min(autoMaxW,textW+(lv===0?58:lv===1?42:34)));
+    }
+    var lines=wrap(label,Math.max(34,w-padX),font);
+    var contentH=Math.max((lv===0?56:lv===1?46:40)*Math.min(fontScale,1.25),
+      lines.length*lineHeight+(lv===0?30:20));
+    var h=Number(n.h)>0?Math.max(lim.minH,Math.min(lim.maxH,Math.max(Number(n.h),contentH))):contentH;
+    info.set(id,{w:w,h:h,lines:lines,level:lv,side:"right",color:branchColor(id),fontSize:fontSize});
     return info.get(id);
   }
   function subtreeH(id){
@@ -2790,7 +2989,7 @@ function render(){
     el.style.zIndex=String(30-inf.level);
     el.style.transform="translate("+(p.x-inf.w/2)+"px,"+(p.y-inf.h/2)+"px)";
     var card=document.createElement("div");card.className="card";
-    card.style.width=inf.w+"px";card.style.minHeight=inf.h+"px";
+    card.style.width=inf.w+"px";card.style.height=inf.h+"px";card.style.minHeight=inf.h+"px";card.style.fontSize=inf.fontSize+"px";
     if(inf.level>=2)card.style.borderColor=id===selectedId?inf.color:"";
     if(n.icon){var ic=document.createElement("span");ic.textContent=n.icon;card.appendChild(ic)}
     var label=document.createElement("span");label.className="label";label.textContent=n.text;card.appendChild(label);

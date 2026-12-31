@@ -469,6 +469,34 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .sp-root{position:absolute;left:50%;top:50%;width:44px;height:26px;transform:translate(-50%,-50%);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .sp-branch{position:absolute;width:30%;height:15px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ---------- flowchart / quy trình dòng chảy ---------- */
+#flowOverlay{position:fixed;inset:0;z-index:90;background:linear-gradient(160deg,var(--bg),var(--bg2));display:none;flex-direction:column}
+#flowOverlay.open{display:flex}
+.flow-head{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap;background:var(--surface);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.flow-head b{font-size:16px}
+#flowTitle{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:10px;padding:7px 10px;background:var(--surface-solid);color:var(--text);min-width:180px}
+.flow-tools{display:flex;gap:6px;flex-wrap:wrap;padding:9px 14px;background:var(--surface);border-bottom:1px solid var(--border);align-items:center}
+.flow-tools button{font:inherit;font-size:13px;font-weight:650;padding:7px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-solid);color:var(--text);cursor:pointer;transition:.18s}
+.flow-tools button:hover{transform:translateY(-1px);border-color:var(--accent)}
+.flow-tools button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.flow-tools .sep{width:1px;height:24px;background:var(--border);margin:0 3px}
+.flow-hint{font-size:12.5px;color:var(--muted);margin-left:auto}
+#flowCanvas{position:relative;flex:1;overflow:auto;background-image:radial-gradient(var(--grid) 1.2px,transparent 1.2px);background-size:26px 26px}
+#flowWorld{position:relative;width:2400px;height:1600px}
+#flowEdges{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.flow-node{position:absolute;width:190px;min-height:64px;display:grid;place-items:center;text-align:center;padding:14px 20px;
+  font-weight:650;font-size:14.5px;line-height:1.35;color:#fff;cursor:grab;user-select:none;-webkit-user-select:none;
+  filter:drop-shadow(0 8px 18px rgba(31,34,64,.25));transition:filter .2s}
+.flow-node:active{cursor:grabbing}
+.flow-node.selected{filter:drop-shadow(0 0 0 3px #fff) drop-shadow(0 0 0 6px var(--accent))}
+.flow-node .flow-text{pointer-events:none;max-width:100%;overflow-wrap:anywhere}
+.flow-node.shape-start{background:linear-gradient(135deg,#1f9d63,#34c759);border-radius:99px}
+.flow-node.shape-process{background:linear-gradient(135deg,#7c5cff,#5a8cff);border-radius:14px}
+.flow-node.shape-decision{background:linear-gradient(135deg,#ff9500,#ff6b35);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);width:220px;min-height:130px;padding:34px 52px}
+.flow-node.shape-document{background:linear-gradient(135deg,#00a8c5,#0077b6);border-radius:8px 8px 50% 8px/8px 8px 18px 8px}
+.flow-node.shape-data{background:linear-gradient(135deg,#ff6b9d,#c44dff);clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);padding:14px 34px}
+.flow-edge-label{font-size:13px;font-weight:800;fill:var(--text);paint-order:stroke;stroke:var(--bg);stroke-width:5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -525,6 +553,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <button class="icon-btn" id="layoutBtn" aria-label="Đổi bố cục"><svg class="ic"><use href="#i-layout"/></svg><span class="tip" id="layoutTip">Bố cục: hai phía</span></button>
   <button class="icon-btn" id="helpBtn" aria-label="Phím tắt"><svg class="ic"><use href="#i-file"/></svg><span class="tip">Phím tắt (?)</span></button>
   <button class="icon-btn" id="themeBtn" aria-label="Chế độ sáng tối"><svg class="ic"><use id="themeIcon" href="#i-moon"/></svg><span class="tip">Sáng / tối</span></button>
+  <button class="btn btn-ghost" id="flowBtn" title="Làm quy trình dòng chảy">🔀<span class="btn-label">Quy trình</span></button>
   <button class="btn btn-ghost" id="stylesBtn" title="Đổi phong cách mindmap (P)">🎨<span class="btn-label">Phong cách</span></button>
   <button class="btn btn-ghost" id="textMapBtn" title="Dán văn bản, tự tạo mindmap"><svg class="ic"><use href="#i-spark"/></svg><span class="btn-label">Từ văn bản</span></button>
   <div class="menu-wrap">
@@ -617,7 +646,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.5.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.6.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -807,10 +836,35 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 </div>
 <div id="toast"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
+
+<div id="flowOverlay" aria-label="Quy trình dòng chảy">
+  <div class="flow-head">
+    <b>🔀 Quy trình dòng chảy</b>
+    <input id="flowTitle" value="Quy trình của tôi" aria-label="Tên quy trình">
+    <span style="flex:1"></span>
+    <button class="btn btn-ghost" id="flowPngBtn">⬇ Xuất ảnh PNG</button>
+    <button class="btn btn-primary" id="flowCloseBtn">✕ Đóng</button>
+  </div>
+  <div class="flow-tools">
+    <button data-flow-add="start">⬭ Bắt đầu / Kết thúc</button>
+    <button data-flow-add="process">▭ Xử lý</button>
+    <button data-flow-add="decision">◆ Quyết định</button>
+    <button data-flow-add="document">▤ Tài liệu</button>
+    <button data-flow-add="data">▱ Dữ liệu</button>
+    <span class="sep"></span>
+    <button id="flowConnectBtn">↗ Nối mũi tên</button>
+    <button id="flowDeleteBtn">🗑 Xóa đã chọn</button>
+    <span class="flow-hint">Kéo khối để di chuyển · Nhấp đúp để sửa chữ · Bấm Nối mũi tên rồi chọn khối nguồn → khối đích</span>
+  </div>
+  <div id="flowCanvas"><div id="flowWorld">
+    <svg id="flowEdges"><defs><marker id="flowArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c5cff"/></marker></defs></svg>
+    <div id="flowNodes"></div>
+  </div></div>
+</div>
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.5.0 ================= */
+/* ================= Mindmap Studio v2.6.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -3105,6 +3159,171 @@ function toast(msg,actionLabel,fn){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("#toast").classList.remove("open"),3600);
 }
 $("#toastAction").addEventListener("click",()=>{$("#toast").classList.remove("open");toastActionFn&&toastActionFn()});
+
+
+/* ---------- flowchart / quy trình dòng chảy ---------- */
+const FLOW_KEY="mindmap-flow-v1";
+let flow=null,flowSelected=null,flowConnectMode=false,flowConnectFrom=null,flowDrag=null;
+function flowSample(){
+  const n=(id,shape,text,x,y)=>({id,shape,text,x,y});
+  return {title:"Quy trình của tôi",nodes:[
+    n("f1","start","Bắt đầu",520,40),n("f2","data","Nhập dữ liệu",520,170),
+    n("f3","decision","Dữ liệu hợp lệ?",505,300),n("f4","process","Xử lý công việc",520,510),
+    n("f5","document","Xuất báo cáo",520,640),n("f6","start","Kết thúc",520,770)],
+    edges:[{id:"e1",from:"f1",to:"f2",label:""},{id:"e2",from:"f2",to:"f3",label:""},
+      {id:"e3",from:"f3",to:"f4",label:"Có"},{id:"e4",from:"f3",to:"f2",label:"Không"},
+      {id:"e5",from:"f4",to:"f5",label:""},{id:"e6",from:"f5",to:"f6",label:""}]};
+}
+function flowLoad(){
+  try{flow=JSON.parse(localStorage.getItem(FLOW_KEY))||flowSample()}catch{flow=flowSample()}
+  if(!flow.nodes||!flow.edges)flow=flowSample();
+  $("#flowTitle").value=flow.title||"Quy trình của tôi";
+}
+function flowSave(){flow.title=$("#flowTitle").value;try{localStorage.setItem(FLOW_KEY,JSON.stringify(flow))}catch{}}
+function flowCenter(n){const el=document.querySelector(`.flow-node[data-id="${n.id}"]`);
+  return{x:n.x+(el?el.offsetWidth:190)/2,y:n.y+(el?el.offsetHeight:64)/2}}
+function flowRender(){
+  const wrap=$("#flowNodes");wrap.innerHTML="";
+  flow.nodes.forEach(n=>{
+    const el=document.createElement("div");
+    el.className=`flow-node shape-${n.shape}${flowSelected===n.id?" selected":""}`;
+    el.dataset.id=n.id;el.style.left=n.x+"px";el.style.top=n.y+"px";
+    el.innerHTML=`<span class="flow-text"></span>`;
+    el.querySelector(".flow-text").textContent=n.text;
+    el.addEventListener("pointerdown",e=>{
+      e.preventDefault();flowSelected=n.id;
+      if(flowConnectMode){
+        if(!flowConnectFrom){flowConnectFrom=n.id;toast("Đã chọn khối nguồn, giờ bấm khối đích");flowRender();return}
+        if(flowConnectFrom!==n.id){
+          const label=prompt("Nhãn mũi tên (vd Có / Không, để trống nếu không cần):","")||"";
+          flow.edges.push({id:uid(),from:flowConnectFrom,to:n.id,label});
+          flowSave();toast("Đã nối mũi tên");
+        }
+        flowConnectFrom=null;flowConnectMode=false;$("#flowConnectBtn").classList.remove("active");
+        flowRender();return;
+      }
+      flowDrag={id:n.id,dx:e.clientX-n.x,dy:e.clientY-n.y};
+      el.setPointerCapture?.(e.pointerId);flowRender();
+    });
+    el.addEventListener("pointermove",e=>{
+      if(!flowDrag||flowDrag.id!==n.id)return;
+      n.x=Math.max(0,e.clientX-flowDrag.dx);n.y=Math.max(0,e.clientY-flowDrag.dy);
+      el.style.left=n.x+"px";el.style.top=n.y+"px";flowDrawEdges();
+    });
+    el.addEventListener("pointerup",()=>{if(flowDrag){flowDrag=null;flowSave()}});
+    el.addEventListener("dblclick",()=>{
+      const t=prompt("Nội dung khối:",n.text);
+      if(t!==null&&t.trim()){n.text=t.trim();flowSave();flowRender()}
+    });
+    wrap.appendChild(el);
+  });
+  flowDrawEdges();
+}
+function flowDrawEdges(){
+  const svg=$("#flowEdges");
+  svg.querySelectorAll(".flow-edge,.flow-edge-label").forEach(x=>x.remove());
+  const byId=id=>flow.nodes.find(n=>n.id===id);
+  flow.edges.forEach(ed=>{
+    const a=byId(ed.from),b=byId(ed.to);if(!a||!b)return;
+    const ca=flowCenter(a),cb=flowCenter(b);
+    const back=cb.y<ca.y;
+    const d=back
+      ?`M${ca.x-95} ${ca.y} C ${ca.x-260} ${ca.y}, ${cb.x-260} ${cb.y}, ${cb.x-100} ${cb.y}`
+      :`M${ca.x} ${ca.y+34} C ${ca.x} ${(ca.y+cb.y)/2}, ${cb.x} ${(ca.y+cb.y)/2}, ${cb.x} ${cb.y-38}`;
+    const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d",d);path.setAttribute("fill","none");
+    path.setAttribute("stroke","#7c5cff");path.setAttribute("stroke-width","3");
+    path.setAttribute("marker-end","url(#flowArrow)");path.classList.add("flow-edge");
+    path.style.cursor="pointer";path.style.pointerEvents="stroke";
+    path.addEventListener("click",()=>{
+      const t=prompt("Nhãn mũi tên (xóa trắng để bỏ nhãn, bấm Hủy để giữ nguyên):",ed.label||"");
+      if(t!==null){ed.label=t.trim();flowSave();flowDrawEdges()}
+    });
+    path.addEventListener("dblclick",()=>{
+      if(confirm("Xóa mũi tên này?")){flow.edges=flow.edges.filter(x=>x.id!==ed.id);flowSave();flowDrawEdges()}
+    });
+    svg.appendChild(path);
+    if(ed.label){
+      const tx=document.createElementNS("http://www.w3.org/2000/svg","text");
+      tx.setAttribute("x",back?ca.x-250:(ca.x+cb.x)/2+10);
+      tx.setAttribute("y",(ca.y+cb.y)/2);tx.classList.add("flow-edge-label");
+      tx.textContent=ed.label;svg.appendChild(tx);
+    }
+  });
+}
+function flowExportPng(){
+  if(!flow.nodes.length){toast("Chưa có khối nào để xuất");return}
+  const pad=60;
+  const minX=Math.min(...flow.nodes.map(n=>n.x))-pad,minY=Math.min(...flow.nodes.map(n=>n.y))-pad;
+  const maxX=Math.max(...flow.nodes.map(n=>n.x+230))+pad,maxY=Math.max(...flow.nodes.map(n=>n.y+150))+pad;
+  const c=document.createElement("canvas");c.width=maxX-minX;c.height=maxY-minY;
+  const g=c.getContext("2d");g.fillStyle="#f4f5fb";g.fillRect(0,0,c.width,c.height);
+  const colors={start:"#1f9d63",process:"#7c5cff",decision:"#ff9500",document:"#0077b6",data:"#e5489d"};
+  const byId=id=>flow.nodes.find(n=>n.id===id);
+  g.strokeStyle="#7c5cff";g.lineWidth=3;
+  flow.edges.forEach(ed=>{const a=byId(ed.from),b=byId(ed.to);if(!a||!b)return;
+    const ca=flowCenter(a),cb=flowCenter(b);
+    g.beginPath();g.moveTo(ca.x-minX,ca.y-minY+34);g.lineTo(cb.x-minX,cb.y-minY-38);g.stroke();
+    const ang=Math.atan2(cb.y-ca.y,cb.x-ca.x);
+    g.beginPath();g.moveTo(cb.x-minX,cb.y-minY-34);
+    g.lineTo(cb.x-minX-12*Math.cos(ang-.45),cb.y-minY-34-12*Math.sin(ang-.45));
+    g.lineTo(cb.x-minX-12*Math.cos(ang+.45),cb.y-minY-34-12*Math.sin(ang+.45));
+    g.closePath();g.fillStyle="#7c5cff";g.fill();
+    if(ed.label){g.fillStyle="#1b1e2e";g.font="800 15px 'Be Vietnam Pro',sans-serif";
+      g.fillText(ed.label,(ca.x+cb.x)/2-minX+10,(ca.y+cb.y)/2-minY)}});
+  flow.nodes.forEach(n=>{
+    const el=document.querySelector(`.flow-node[data-id="${n.id}"]`);
+    const w=el?el.offsetWidth:190,h=el?el.offsetHeight:64,x=n.x-minX,y=n.y-minY;
+    g.fillStyle=colors[n.shape]||"#7c5cff";g.beginPath();
+    if(n.shape==="start")g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);
+    else if(n.shape==="decision"){g.moveTo(x+w/2,y);g.lineTo(x+w,y+h/2);g.lineTo(x+w/2,y+h);g.lineTo(x,y+h/2);g.closePath()}
+    else if(n.shape==="data"){g.moveTo(x+28,y);g.lineTo(x+w,y);g.lineTo(x+w-28,y+h);g.lineTo(x,y+h);g.closePath()}
+    else g.roundRect(x,y,w,h,14);
+    g.fill();
+    g.fillStyle="#fff";g.font="650 15px 'Be Vietnam Pro',sans-serif";g.textAlign="center";
+    const words=n.text.split(/\s+/);let line="",lines=[];
+    words.forEach(wd=>{if(g.measureText(line+" "+wd).width>w-56&&line){lines.push(line);line=wd}else line=line?line+" "+wd:wd});
+    if(line)lines.push(line);
+    lines.forEach((ln,i)=>g.fillText(ln,x+w/2,y+h/2+(i-(lines.length-1)/2)*20+5));
+    g.textAlign="left";
+  });
+  const a=document.createElement("a");
+  a.download=(flow.title||"quy-trinh").replace(/[^\p{L}\p{N} -]/gu,"").trim().replace(/\s+/g,"-")+".png";
+  a.href=c.toDataURL("image/png");a.click();toast("Đã xuất ảnh quy trình PNG");
+}
+$("#flowBtn").addEventListener("click",()=>{
+  if(!flow)flowLoad();
+  $("#flowOverlay").classList.add("open");flowRender();
+});
+$("#flowCloseBtn").addEventListener("click",()=>{$("#flowOverlay").classList.remove("open");flowSave()});
+$("#flowTitle").addEventListener("input",flowSave);
+$$("[data-flow-add]").forEach(b=>b.addEventListener("click",()=>{
+  const shape=b.dataset.flowAdd;
+  const names={start:"Bắt đầu",process:"Bước xử lý",decision:"Điều kiện?",document:"Tài liệu",data:"Dữ liệu"};
+  const n={id:uid(),shape,text:names[shape],
+    x:420+Math.random()*220,y:120+flow.nodes.length*36};
+  flow.nodes.push(n);flowSelected=n.id;flowSave();flowRender();
+  toast("Đã thêm khối, nhấp đúp để sửa chữ");
+}));
+$("#flowConnectBtn").addEventListener("click",e=>{
+  flowConnectMode=!flowConnectMode;flowConnectFrom=null;
+  e.currentTarget.classList.toggle("active",flowConnectMode);
+  toast(flowConnectMode?"Bấm khối nguồn, rồi bấm khối đích":"Đã tắt chế độ nối");
+});
+$("#flowDeleteBtn").addEventListener("click",()=>{
+  if(!flowSelected){toast("Hãy chọn một khối trước");return}
+  flow.nodes=flow.nodes.filter(n=>n.id!==flowSelected);
+  flow.edges=flow.edges.filter(ed=>ed.from!==flowSelected&&ed.to!==flowSelected);
+  flowSelected=null;flowSave();flowRender();toast("Đã xóa khối");
+});
+$("#flowPngBtn").addEventListener("click",flowExportPng);
+document.addEventListener("keydown",e=>{
+  if(!$("#flowOverlay").classList.contains("open"))return;
+  if(e.key==="Escape"){$("#flowOverlay").classList.remove("open");flowSave()}
+  if((e.key==="Delete"||e.key==="Backspace")&&flowSelected&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||"")){
+    $("#flowDeleteBtn").click();
+  }
+});
 
 /* ---------- init ---------- */
 function init(){

@@ -26,6 +26,7 @@ html[data-theme="dark"]{
   --grid:rgba(238,240,255,.16); --node-bg:#222741;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{
   margin:0; overflow:hidden; color:var(--text);
@@ -609,7 +610,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.2.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.2.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -789,7 +790,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.2.0 ================= */
+/* ================= Mindmap Studio v2.2.1 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -2922,6 +2923,27 @@ $("#logoutBtn").addEventListener("click",async()=>{
   try{const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)))}catch{}
   location.href="/login";
 });
+function appConfirm(title,message){
+  return new Promise(resolve=>{
+    const overlay=document.createElement("div");
+    overlay.style.cssText="position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:rgba(15,12,30,.45);padding:18px";
+    overlay.innerHTML=`<div class="admin-panel" role="alertdialog" aria-modal="true" style="max-width:420px;width:100%">
+      <div class="drawer-head"><h2></h2></div>
+      <p class="sub confirm-message"></p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+        <button class="btn confirm-cancel">Hủy</button>
+        <button class="btn btn-danger confirm-ok">Thu hồi</button>
+      </div></div>`;
+    overlay.querySelector("h2").textContent=title;
+    overlay.querySelector(".confirm-message").textContent=message||"";
+    const done=value=>{overlay.remove();resolve(value)};
+    overlay.querySelector(".confirm-cancel").addEventListener("click",()=>done(false));
+    overlay.querySelector(".confirm-ok").addEventListener("click",()=>done(true));
+    overlay.addEventListener("click",e=>{if(e.target===overlay)done(false)});
+    document.body.append(overlay);
+    overlay.querySelector(".confirm-ok").focus();
+  });
+}
 async function openAdmin(){
   closeMenus();$("#adminModal").classList.add("open");
   const list=$("#adminAccountList");list.innerHTML='<p class="sub">Đang tải…</p>';
@@ -2942,7 +2964,9 @@ async function openAdmin(){
         const revoke=document.createElement("button");
         revoke.className="btn btn-danger";revoke.textContent="Thu hồi";
         revoke.addEventListener("click",async()=>{
-          if(!confirm("Thu hồi quyền đăng nhập của tài khoản "+acc.username+"?"))return;
+          const ok=await appConfirm("Thu hồi quyền đăng nhập của tài khoản "+acc.username+"?",
+            "Tài khoản này sẽ không đăng nhập được nữa sau khi hệ thống triển khai lại khoảng 1 phút.");
+          if(!ok)return;
           revoke.disabled=true;
           try{
             const r=await fetch("/api/admin/accounts?username="+encodeURIComponent(acc.username),{method:"DELETE"});

@@ -616,7 +616,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.3 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.4 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -809,7 +809,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.4.3 ================= */
+/* ================= Mindmap Studio v2.4.4 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -1423,14 +1423,17 @@ function attachNodeEvents(el,id){
     if(!dragState.moved)return;
     const w=screenToWorld(e.clientX,e.clientY);
     dragState.wx=w.x+dragState.offX;dragState.wy=w.y+dragState.offY;
+    dragState.px=w.x;dragState.py=w.y;
     // find drop target (single-node drag only; group drag moves the whole selection)
     let best=null,bestD=1e18;const banned=new Set([id,...descendants(id)]);
     if(dragState.groupPos.size>1){if(dropTargetId){dropTargetId=null;renderNodes()}requestRender();return}
     targetPos.forEach((p,tid)=>{
       if(banned.has(tid))return;
       const inf=layoutInfo.get(tid);
-      if(Math.abs(dragState.wx-p.x)<inf.w/2+14&&Math.abs(dragState.wy-p.y)<inf.h/2+14){
-        const d=Math.hypot(dragState.wx-p.x,dragState.wy-p.y);
+      const qx=dragState.fromCollapse?dragState.px:dragState.wx;
+      const qy=dragState.fromCollapse?dragState.py:dragState.wy;
+      if(Math.abs(qx-p.x)<inf.w/2+18&&Math.abs(qy-p.y)<inf.h/2+18){
+        const d=Math.hypot(qx-p.x,qy-p.y);
         if(d<bestD){bestD=d;best=tid}
       }
     });
@@ -1441,6 +1444,7 @@ function attachNodeEvents(el,id){
     if(!dragState||dragState.id!==id)return;
     const wasMoved=dragState.moved,target=dropTargetId;
     if(wasMoved&&dragState.fromCollapse)suppressCollapseClick=id;
+    if(!wasMoved&&dragState.fromCollapse){suppressCollapseClick=id;toggleCollapse(id)}
     const wx=dragState.wx,wy=dragState.wy;
     dragState=null;dropTargetId=null;
     if(wasMoved){
@@ -1472,7 +1476,7 @@ function attachNodeEvents(el,id){
   };
   el.addEventListener("pointerup",end);
   el.addEventListener("pointercancel",end);
-  el.addEventListener("dblclick",e=>{e.stopPropagation();startEdit(id)});
+  el.addEventListener("dblclick",e=>{e.stopPropagation();if(e.target.closest(".collapse-btn"))return;startEdit(id)});
   el.querySelectorAll(".resize-handle").forEach(handle=>{
     handle.addEventListener("pointerdown",e=>{
       e.stopPropagation();e.preventDefault();

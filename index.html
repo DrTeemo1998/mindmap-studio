@@ -9,6 +9,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f4f5fb; --bg2:#eceef8; --surface:rgba(255,255,255,.86); --surface-solid:#fff;
@@ -31,6 +34,8 @@ html,body{height:100%}
 body{
   margin:0; overflow:hidden; color:var(--text);
   font-family:"Be Vietnam Pro",Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;font-optical-sizing:auto;letter-spacing:-.01em;
   background:
     radial-gradient(900px 600px at 12% -10%, rgba(124,92,255,.20), transparent 60%),
     radial-gradient(800px 560px at 105% 110%, rgba(255,107,157,.16), transparent 60%),
@@ -125,7 +130,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
   padding:10px 16px;border-radius:var(--node-radius);background:var(--node-bg);color:var(--text);
   border:1.5px solid var(--border);box-shadow:var(--shadow-sm);
-  font-size:14.5px;font-weight:550;line-height:1.35;cursor:pointer;position:relative;
+  font-size:14.5px;font-weight:600;line-height:1.4;letter-spacing:-.012em;cursor:pointer;position:relative;
   transition:box-shadow .25s var(--ease),border-color .2s,background .3s;
   word-break:break-word;overflow-wrap:anywhere;
 }
@@ -611,7 +616,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -804,7 +809,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.4.0 ================= */
+/* ================= Mindmap Studio v2.4.1 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;

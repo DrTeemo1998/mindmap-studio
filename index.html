@@ -647,7 +647,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.6.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.6.2 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -865,7 +865,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.6.1 ================= */
+/* ================= Mindmap Studio v2.6.2 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -3164,7 +3164,7 @@ $("#toastAction").addEventListener("click",()=>{$("#toast").classList.remove("op
 
 /* ---------- flowchart / quy trình dòng chảy ---------- */
 const FLOW_KEY="mindmap-flow-v1";
-let flow=null,flowSelected=null,flowConnectMode=false,flowConnectFrom=null,flowDrag=null;
+let flow=null,flowSelected=null,flowConnectMode=false,flowConnectFrom=null,flowDrag=null,flowLastTap={id:null,t:0};
 function flowSample(){
   const n=(id,shape,text,x,y)=>({id,shape,text,x,y});
   return {title:"Quy trình của tôi",nodes:[
@@ -3183,6 +3183,25 @@ function flowLoad(){
 function flowSave(){flow.title=$("#flowTitle").value;try{localStorage.setItem(FLOW_KEY,JSON.stringify(flow))}catch{}}
 function flowCenter(n){const el=document.querySelector(`.flow-node[data-id="${n.id}"]`);
   return{x:n.x+(el?el.offsetWidth:190)/2,y:n.y+(el?el.offsetHeight:64)/2}}
+function startFlowEdit(n,el){
+  flowSelected=n.id;el.classList.add("selected","editing");
+  const span=el.querySelector(".flow-text");
+  span.contentEditable="true";span.focus();
+  document.execCommand?.("selectAll",false,null);
+  const finish=()=>{
+    span.contentEditable="false";el.classList.remove("editing");
+    const t=span.textContent.trim();
+    if(t)n.text=t;
+    flowSave();flowRender();toast("Đã sửa chữ trong khối");
+  };
+  span.onblur=finish;
+  span.onkeydown=ev=>{
+    ev.stopPropagation();
+    if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();span.blur()}
+    if(ev.key==="Escape"){span.textContent=n.text;span.blur()}
+  };
+  span.onpointerdown=ev=>ev.stopPropagation();
+}
 function flowRender(){
   const wrap=$("#flowNodes");wrap.innerHTML="";
   flow.nodes.forEach(n=>{
@@ -3194,6 +3213,11 @@ function flowRender(){
     el.addEventListener("pointerdown",e=>{
       if(el.classList.contains("editing"))return;
       e.preventDefault();flowSelected=n.id;
+      const now=Date.now();
+      if(flowLastTap.id===n.id&&now-flowLastTap.t<400&&!flowConnectMode){
+        flowLastTap={id:null,t:0};startFlowEdit(n,el);return;
+      }
+      flowLastTap={id:n.id,t:now};
       if(flowConnectMode){
         if(!flowConnectFrom){flowConnectFrom=n.id;toast("Đã chọn khối nguồn, giờ bấm khối đích");flowRender();return}
         if(flowConnectFrom!==n.id){
@@ -3205,7 +3229,9 @@ function flowRender(){
         flowRender();return;
       }
       flowDrag={id:n.id,dx:e.clientX-n.x,dy:e.clientY-n.y};
-      el.setPointerCapture?.(e.pointerId);flowRender();
+      el.setPointerCapture?.(e.pointerId);
+      document.querySelectorAll(".flow-node.selected").forEach(x=>x.classList.remove("selected"));
+      el.classList.add("selected");
     });
     el.addEventListener("pointermove",e=>{
       if(!flowDrag||flowDrag.id!==n.id)return;
@@ -3214,8 +3240,10 @@ function flowRender(){
     });
     el.addEventListener("pointerup",()=>{if(flowDrag){flowDrag=null;flowSave()}});
     el.addEventListener("dblclick",e=>{
-      e.preventDefault();e.stopPropagation();
-      flowSelected=n.id;el.classList.add("selected","editing");
+      e.preventDefault();e.stopPropagation();startFlowEdit(n,el);
+    });
+    el._startEdit=()=>startFlowEdit(n,el);
+    if(false){
       const span=el.querySelector(".flow-text");
       span.contentEditable="true";span.focus();
       document.execCommand?.("selectAll",false,null);
@@ -3232,7 +3260,7 @@ function flowRender(){
         if(ev.key==="Escape"){span.textContent=n.text;span.blur()}
       };
       span.onpointerdown=ev=>ev.stopPropagation();
-    });
+    }
     wrap.appendChild(el);
   });
   flowDrawEdges();

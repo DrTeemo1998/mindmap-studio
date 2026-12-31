@@ -151,11 +151,12 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   box-shadow:0 10px 26px color-mix(in srgb,var(--branch) 45%,transparent)}
 .node.level-1.selected .node-card,.node.level-0.selected .node-card{box-shadow:0 0 0 3.5px rgba(255,255,255,.85),0 0 0 7px var(--branch,#7c5cff),0 16px 34px rgba(31,34,64,.3)}
 .node.done .label{text-decoration:line-through;opacity:.55}
+.node.collapsed-branch .node-card{border-style:dashed;outline:2px dashed color-mix(in srgb,var(--branch,#7c5cff) 55%,transparent);outline-offset:3px}
 .node .icon{font-size:16px;line-height:1}
 .node.level-0 .icon{font-size:21px}
 .node .badges{display:inline-flex;gap:3px;color:var(--muted);font-size:11px;align-items:center}
 .node.level-0 .badges,.node.level-1 .badges{color:rgba(255,255,255,.85)}
-.collapse-btn{
+.collapse-btn{display:none!important;
   position:absolute;top:50%;transform:translateY(-50%);z-index:12;cursor:grab;touch-action:none;
   min-width:22px;height:22px;padding:0 5px;border-radius:99px;display:grid;place-items:center;
   background:var(--surface-solid);border:1.5px solid var(--branch,#7c5cff);color:var(--branch,#7c5cff);
@@ -616,7 +617,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.4 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.5.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -809,7 +810,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.4.4 ================= */
+/* ================= Mindmap Studio v2.5.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -1034,7 +1035,7 @@ function renderNodes(){
       nodesEl.appendChild(el);nodeEls.set(id,el);
       attachNodeEvents(el,id);
     }
-    el.className=`node level-${Math.min(inf.level,3)} side-${inf.side==="left"?"left":"right"}${selectedIds.has(id)?" selected":""}${selectedIds.size>1&&selectedIds.has(id)?" multi-selected":""}${id===selectedId?" primary-selected":""}${!state.resizeHintSeen?" show-resize-hint":""}${n.done?" done":""}${dragState&&(dragState.id===id||dragState.groupPos?.has(id))?" dragging":""}${dropTargetId===id?" drop-target":""}`;
+    el.className=`node level-${Math.min(inf.level,3)} side-${inf.side==="left"?"left":"right"}${selectedIds.has(id)?" selected":""}${selectedIds.size>1&&selectedIds.has(id)?" multi-selected":""}${id===selectedId?" primary-selected":""}${!state.resizeHintSeen?" show-resize-hint":""}${n.done?" done":""}${n.collapsed?" collapsed-branch":""}${dragState&&(dragState.id===id||dragState.groupPos?.has(id))?" dragging":""}${dropTargetId===id?" drop-target":""}`;
     el.style.setProperty("--branch",inf.color);
     el.style.zIndex=String(30-inf.level);
     const card=el.querySelector(".node-card");
@@ -1202,7 +1203,7 @@ $("#minimap").addEventListener("pointerdown",e=>{
 });
 
 /* ---------- selection & CRUD ---------- */
-let dragState=null,dropTargetId=null,inertia=null,resizeState=null,suppressCollapseClick=null;
+let dragState=null,dropTargetId=null,inertia=null,resizeState=null,suppressCollapseClick=null,contextMenuOpen=false;
 function selectionIds(){return[...selectedIds].filter(id=>node(id))}
 function setSelection(ids,primaryId){
   const clean=[...new Set(ids)].filter(id=>node(id));
@@ -1231,6 +1232,7 @@ function selectAllVisible(){
 }
 function positionNodeActions(){
   const bar=$("#nodeActions"),p=displayPos(selectedId),inf=layoutInfo.get(selectedId);
+  if(contextMenuOpen)return;
   // Requirement: the options bar must not appear on screen until F2 is pressed.
   if(!optionsMode||!p||!inf||editingId||dragState){bar.classList.remove("open");return}
   const r=stage.getBoundingClientRect();
@@ -1442,7 +1444,19 @@ function attachNodeEvents(el,id){
   });
   const end=e=>{
     if(!dragState||dragState.id!==id)return;
-    const wasMoved=dragState.moved,target=dropTargetId;
+    const wasMoved=dragState.moved;let target=dropTargetId;
+    if(wasMoved&&!target&&e.clientX!==undefined){
+      const w=screenToWorld(e.clientX,e.clientY);
+      const banned=new Set([id,...descendants(id)]);let bestD=1e18;
+      targetPos.forEach((p,tid)=>{
+        if(banned.has(tid))return;
+        const inf=layoutInfo.get(tid);if(!inf)return;
+        if(Math.abs(w.x-p.x)<inf.w/2+24&&Math.abs(w.y-p.y)<inf.h/2+24){
+          const d=Math.hypot(w.x-p.x,w.y-p.y);
+          if(d<bestD){bestD=d;target=tid}
+        }
+      });
+    }
     if(wasMoved&&dragState.fromCollapse)suppressCollapseClick=id;
     if(!wasMoved&&dragState.fromCollapse){suppressCollapseClick=id;toggleCollapse(id)}
     const wx=dragState.wx,wy=dragState.wy;
@@ -1714,6 +1728,7 @@ function setOptionsMode(on){
   }
 }
 function runNodeAction(act){
+  contextMenuOpen=false;$("#nodeActions").classList.remove("open");
   setOptionsMode(false);
   if(act==="child")addChild();else if(act==="sibling")addSibling();
   else if(act==="edit")startEdit(selectedId);
@@ -1891,14 +1906,28 @@ $("#nodeActions").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   runNodeAction(b.dataset.act);
 });
-// Clicking only selects. The options bar / detail panel appear only after F2.
+// Right-click a node to open the options menu at the cursor and pick an action.
 nodesEl.addEventListener("contextmenu",e=>{
   const el=e.target.closest(".node");if(!el)return;
   e.preventDefault();
   if(!(selectionIds().length>1&&selectedIds.has(el.dataset.id)))select(el.dataset.id);
   else{selectedId=el.dataset.id;renderNodes();updateStatus()}
-  toast("Ấn F2 để hiện thanh tùy chọn");
+  const ids=selectionIds();
+  const collapsible=ids.filter(id=>node(id)?.parent&&node(id).children.length);
+  const allCollapsed=collapsible.length&&collapsible.every(id=>node(id).collapsed);
+  $("#collapseLabel").textContent=allCollapsed?"Mở nhánh":"Thu gọn";
+  $("#collapseIcon").setAttribute("href",allCollapsed?"#i-expand":"#i-collapse");
+  const bar=$("#nodeActions");
+  contextMenuOpen=true;
+  bar.style.left=clamp(e.clientX,170,innerWidth-170)+"px";
+  bar.style.top=clamp(e.clientY+34,84,innerHeight-70)+"px";
+  bar.classList.add("open");
 });
+document.addEventListener("pointerdown",e=>{
+  if(contextMenuOpen&&!e.target.closest("#nodeActions")){
+    contextMenuOpen=false;$("#nodeActions").classList.remove("open");
+  }
+},true);
 
 /* ---------- library / maps ---------- */
 function openLibrary(){renderLibrary();$("#library").classList.add("open");$("#scrim").classList.add("open")}

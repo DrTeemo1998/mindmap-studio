@@ -616,7 +616,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.2 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -809,7 +809,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.4.1 ================= */
+/* ================= Mindmap Studio v2.4.2 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -1056,7 +1056,7 @@ function renderNodes(){
     if(n.children.length&&inf.level>0){
       btn.style.display="grid";
       btn.textContent=n.collapsed?("+"+descendants(id).length):"−";
-      btn.title=n.collapsed?"Mở nhánh":"Thu gọn nhánh";
+      btn.title=n.collapsed?"Mở nhánh · kéo để chuyển nhánh":"Thu gọn nhánh · kéo để chuyển nhánh";
     }else btn.style.display="none";
   });
   for(const[id,el]of[...nodeEls])if(!seen.has(id)){el.remove();nodeEls.delete(id)}
@@ -1202,7 +1202,7 @@ $("#minimap").addEventListener("pointerdown",e=>{
 });
 
 /* ---------- selection & CRUD ---------- */
-let dragState=null,dropTargetId=null,inertia=null,resizeState=null;
+let dragState=null,dropTargetId=null,inertia=null,resizeState=null,suppressCollapseClick=null;
 function selectionIds(){return[...selectedIds].filter(id=>node(id))}
 function setSelection(ids,primaryId){
   const clean=[...new Set(ids)].filter(id=>node(id));
@@ -1404,7 +1404,8 @@ function attachNodeEvents(el,id){
     if(editingId===id)return;
     if(e.button!==undefined&&e.button!==0)return;
     if(e.shiftKey||selectMode){e.stopPropagation();startMarquee(e);return}
-    if(e.target.closest(".collapse-btn")||e.target.closest(".resize-handle"))return;
+    if(e.target.closest(".resize-handle"))return;
+    const fromCollapse=!!e.target.closest(".collapse-btn");
     e.stopPropagation();
     if(e.ctrlKey||e.metaKey){toggleSelection(id);return}
     if(selectionIds().length>1&&selectedIds.has(id)){
@@ -1413,7 +1414,7 @@ function attachNodeEvents(el,id){
     const start=screenToWorld(e.clientX,e.clientY),p=currentPos.get(id);
     const groupPos=new Map(selectionIds().map(gid=>[gid,{...currentPos.get(gid)}]).filter(([,pos])=>pos));
     dragState={id,sx:e.clientX,sy:e.clientY,offX:p.x-start.x,offY:p.y-start.y,wx:p.x,wy:p.y,
-      startWx:p.x,startWy:p.y,groupPos,moved:false,pointerId:e.pointerId};
+      startWx:p.x,startWy:p.y,groupPos,moved:false,pointerId:e.pointerId,fromCollapse};
     el.setPointerCapture?.(e.pointerId);
   });
   el.addEventListener("pointermove",e=>{
@@ -1439,6 +1440,7 @@ function attachNodeEvents(el,id){
   const end=e=>{
     if(!dragState||dragState.id!==id)return;
     const wasMoved=dragState.moved,target=dropTargetId;
+    if(wasMoved&&dragState.fromCollapse)suppressCollapseClick=id;
     const wx=dragState.wx,wy=dragState.wy;
     dragState=null;dropTargetId=null;
     if(wasMoved){
@@ -1456,7 +1458,7 @@ function attachNodeEvents(el,id){
         n.parent=target;n.dx=0;n.dy=0;
         if(!node(target).parent){n.side=layoutInfo.get(id)?.side||"right";if(!n.color)n.color=PALETTE[node(target).children.length%PALETTE.length]}
         node(target).children.push(id);node(target).collapsed=false;
-        touch();toast("Đã chuyển nhánh");
+        touch();toast(n.collapsed?"Đã chuyển nhánh đang thu gọn sang nhánh mới":"Đã chuyển nhánh");
       }else if(n.parent){
         // free placement offset relative to auto-layout position
         pushHistory();
@@ -1483,6 +1485,7 @@ function attachNodeEvents(el,id){
   });
   el.querySelector(".collapse-btn").addEventListener("click",e=>{
     e.stopPropagation();
+    if(suppressCollapseClick===id){suppressCollapseClick=null;return}
     if(selectionIds().length>1&&selectedIds.has(id)){selectedId=id;toggleCollapse(id)}
     else{select(id);toggleCollapse(id)}
   });

@@ -609,7 +609,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.1.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.1.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -789,7 +789,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.1.0 ================= */
+/* ================= Mindmap Studio v2.1.1 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -2873,6 +2873,18 @@ $("#hintClose").addEventListener("click",()=>{$("#hint").classList.add("hidden")
 /* ---------- account: login session, logout, admin rights ---------- */
 let currentAccount=null;
 async function initAccount(){
+  // Magic-link fallback: Supabase default email may contain a sign-in link
+  // instead of a 6-digit code until custom SMTP is configured.
+  if(location.hash.includes("access_token=")){
+    const token=new URLSearchParams(location.hash.slice(1)).get("access_token");
+    if(token){
+      try{
+        const r=await fetch("/api/auth/supabase-session",{method:"POST",
+          headers:{"Content-Type":"application/json"},body:JSON.stringify({access_token:token})});
+        if(r.ok){history.replaceState(null,"",location.pathname);location.reload();return}
+      }catch{}
+    }
+  }
   let data=null;
   try{
     const r=await fetch("/api/me",{headers:{"Accept":"application/json"}});

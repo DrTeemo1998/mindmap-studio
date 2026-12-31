@@ -426,9 +426,13 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
     if (otpRateLimited(`${req.socket.remoteAddress || ""}|${target}`)) {
       return sendJson(res, 429, { error: "Gửi code quá nhiều lần. Vui lòng thử lại sau 15 phút." });
     }
+    const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0];
+    const emailRedirectTo = `${proto}://${req.headers.host}/auth/callback`;
     const { ok, data } = await supabaseFetch("/auth/v1/otp", {
       method: "POST",
-      body: JSON.stringify(email ? { email, create_user: true } : { phone, create_user: true }),
+      body: JSON.stringify(email
+        ? { email, create_user: true, options: { email_redirect_to: emailRedirectTo } }
+        : { phone, create_user: true }),
     }).catch(() => ({ ok: false, data: {} }));
     if (!ok) return sendJson(res, 502, { error: data.msg || data.message ||
       "Không gửi được code. Admin cần kiểm tra cấu hình Gmail/SMS trong Supabase." });

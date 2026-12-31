@@ -49,3 +49,8 @@ Admin cấp tài khoản mới trong **Quản lý tài khoản**: nhập tên đ
 ### Đăng ký / đăng nhập bằng Gmail và mã code
 
 Trang đăng nhập có thêm: nút **Đăng nhập / đăng ký bằng Gmail**, thẻ **Code Gmail** và thẻ **Code điện thoại** (đăng ký lần đầu bằng Gmail/code tự tạo tài khoản người dùng; Gmail/số điện thoại của admin được toàn quyền). Tính năng chạy qua Supabase Auth để tài khoản đăng ký được lưu bền. Kích hoạt bằng biến môi trường trên Render: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `MINDMAP_ADMIN_EMAIL` (và tùy chọn `MINDMAP_ADMIN_PHONE`). Trong Supabase cần bật Email provider (OTP), Google provider (kèm OAuth Client ID/Secret của Google Cloud, redirect về Supabase callback), và Phone provider kèm nhà cung cấp SMS (Twilio…) nếu muốn gửi code về số điện thoại — SMS thường tốn phí theo tin. Chưa cấu hình thì các nút Gmail/code hiện mờ kèm thông báo chờ admin kích hoạt, đăng nhập tài khoản/mật khẩu vẫn dùng bình thường.
+
+
+### Cấp / thu hồi tài khoản ngay trong app
+
+Admin điền tên đăng nhập, mật khẩu, quyền rồi bấm **Cấp tài khoản ngay**; máy chủ tự cập nhật biến `MINDMAP_USERS` và triển khai lại qua Render API, không cần thao tác thủ công trên Render. Nút **Thu hồi** cạnh tài khoản được cấp cũng tự động tương tự. Cần biến môi trường `RENDER_API_KEY` và `RENDER_SERVICE_ID` trên dịch vụ. Nếu chưa có khóa, app quay về cách tạo cấu hình để dán thủ công.

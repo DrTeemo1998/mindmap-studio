@@ -39,6 +39,14 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
 const ADMIN_EMAIL = (process.env.MINDMAP_ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PHONE = (process.env.MINDMAP_ADMIN_PHONE || "").trim();
 const SUPABASE_ENABLED = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+/* One-click account granting: admin creates/revokes accounts in the app and
+   the server updates MINDMAP_USERS + redeploys via the Render API, so the
+   owner never has to paste configs into the Render dashboard manually.
+   Enable with RENDER_API_KEY + RENDER_SERVICE_ID host env vars. */
+const RENDER_API_KEY = process.env.RENDER_API_KEY || "";
+const RENDER_SERVICE_ID = process.env.RENDER_SERVICE_ID || "";
+const RENDER_API_BASE = (process.env.RENDER_API_BASE || "https://api.render.com/v1").replace(/\/$/, "");
+const RENDER_API_ENABLED = !!(RENDER_API_KEY && RENDER_SERVICE_ID);
 
 const FILES = {
   "/": ["index.html", "text/html; charset=utf-8", "no-store"],
@@ -204,6 +212,49 @@ function otpRateLimited(key) {
     ? { count: entry.count + 1, resetAt: entry.resetAt }
     : { count: 1, resetAt: now + 15 * 60 * 1000 });
   return false;
+}
+
+function makeAccountConfig(body) {
+  const username = String(body.username || "").trim();
+  const password = String(body.password || "");
+  const role = body.role === "admin" ? "admin" : "user";
+  if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
+    return { error: "Tên đăng nhập 3–32 ký tự, chỉ gồm chữ, số, dấu chấm, gạch ngang, gạch dưới.", status: 400 };
+  }
+  if (password.length < 8) return { error: "Mật khẩu cần ít nhất 8 ký tự.", status: 400 };
+  const permissions = role === "admin" ? [...ALL_PERMISSIONS]
+    : ["use", "export-image", ...(body.exportData ? ["export-data"] : [])];
+  return { config: { username, passwordHash: hashPassword(password), role, permissions } };
+}
+async function renderApi(pathname, options = {}) {
+  const response = await fetch(RENDER_API_BASE + pathname, {
+    ...options,
+    headers: { "Authorization": `Bearer ${RENDER_API_KEY}`,
+      "Content-Type": "application/json", "Accept": "application/json",
+      ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+}
+async function readGrantedUsers() {
+  const { ok, data } = await renderApi(
+    `/services/${RENDER_SERVICE_ID}/env-vars?limit=100`);
+  if (!ok) throw new Error("Không đọc được cấu hình tài khoản trên Render.");
+  const list = Array.isArray(data) ? data : [];
+  const entry = list.map(item => item.envVar || item)
+    .find(item => item && item.key === "MINDMAP_USERS");
+  if (!entry || !entry.value) return [];
+  try { const parsed = JSON.parse(entry.value); return Array.isArray(parsed) ? parsed : []; }
+  catch { return []; }
+}
+async function writeGrantedUsers(users) {
+  const put = await renderApi(
+    `/services/${RENDER_SERVICE_ID}/env-vars/MINDMAP_USERS`,
+    { method: "PUT", body: JSON.stringify({ value: JSON.stringify(users) }) });
+  if (!put.ok) throw new Error("Không lưu được cấu hình tài khoản lên Render.");
+  const deploy = await renderApi(`/services/${RENDER_SERVICE_ID}/deploys`,
+    { method: "POST", body: JSON.stringify({ clearCache: "do_not_clear" }) });
+  if (!deploy.ok) throw new Error("Đã lưu tài khoản nhưng không kích hoạt được triển khai lại.");
 }
 
 const LOGIN_PAGE = `<!doctype html>
@@ -499,24 +550,58 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
     if (!hasPermission(session, "manage-accounts")) {
       return sendJson(res, 403, { error: "Chỉ admin mới cấp được tài khoản." });
     }
-    const body = await readJson(req);
-    const username = String(body.username || "").trim();
-    const password = String(body.password || "");
-    const role = body.role === "admin" ? "admin" : "user";
-    if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
-      return sendJson(res, 400, { error: "Tên đăng nhập 3–32 ký tự, chỉ gồm chữ, số, dấu chấm, gạch ngang, gạch dưới." });
-    }
-    if (ACCOUNTS.has(username.toLowerCase())) {
+    const made = makeAccountConfig(await readJson(req));
+    if (made.error) return sendJson(res, made.status, { error: made.error });
+    if (ACCOUNTS.has(made.config.username.toLowerCase())) {
       return sendJson(res, 409, { error: "Tài khoản này đã tồn tại." });
     }
-    if (password.length < 8) {
-      return sendJson(res, 400, { error: "Mật khẩu cần ít nhất 8 ký tự." });
-    }
-    const permissions = role === "admin" ? [...ALL_PERMISSIONS]
-      : ["use", "export-image", ...(body.exportData ? ["export-data"] : [])];
-    const config = { username, passwordHash: hashPassword(password), role, permissions };
-    return sendJson(res, 200, { config,
+    return sendJson(res, 200, { config: made.config,
       instruction: "Thêm cấu hình này vào biến môi trường MINDMAP_USERS trên Render (dạng mảng JSON) rồi triển khai lại để tài khoản có hiệu lực." });
+  }
+  if (pathname === "/api/admin/accounts" && req.method === "POST") {
+    if (!hasPermission(session, "manage-accounts")) {
+      return sendJson(res, 403, { error: "Chỉ admin mới cấp được tài khoản." });
+    }
+    if (!RENDER_API_ENABLED) {
+      return sendJson(res, 503, { error: "Cấp tài khoản tự động chưa được kích hoạt khóa Render API." });
+    }
+    const made = makeAccountConfig(await readJson(req));
+    if (made.error) return sendJson(res, made.status, { error: made.error });
+    try {
+      const users = await readGrantedUsers();
+      if (ACCOUNTS.has(made.config.username.toLowerCase()) ||
+          users.some(u => String(u.username).toLowerCase() === made.config.username.toLowerCase())) {
+        return sendJson(res, 409, { error: "Tài khoản này đã tồn tại." });
+      }
+      users.push(made.config);
+      await writeGrantedUsers(users);
+      return sendJson(res, 200, { ok: true, username: made.config.username,
+        message: "Đã cấp tài khoản. Hệ thống đang triển khai lại, khoảng 1 phút nữa tài khoản đăng nhập được." });
+    } catch (ex) {
+      return sendJson(res, 502, { error: ex.message || "Không cấp được tài khoản." });
+    }
+  }
+  if (pathname === "/api/admin/accounts" && req.method === "DELETE") {
+    if (!hasPermission(session, "manage-accounts")) {
+      return sendJson(res, 403, { error: "Chỉ admin mới thu hồi được tài khoản." });
+    }
+    if (!RENDER_API_ENABLED) {
+      return sendJson(res, 503, { error: "Thu hồi tự động chưa được kích hoạt khóa Render API." });
+    }
+    const username = String(new URL(req.url, "http://localhost").searchParams.get("username") || "");
+    const target = ACCOUNTS.get(username.toLowerCase());
+    if (!target || target.source !== "granted-env") {
+      return sendJson(res, 404, { error: "Không tìm thấy tài khoản được cấp này." });
+    }
+    try {
+      const users = (await readGrantedUsers())
+        .filter(u => String(u.username).toLowerCase() !== username.toLowerCase());
+      await writeGrantedUsers(users);
+      return sendJson(res, 200, { ok: true, username,
+        message: "Đã thu hồi tài khoản. Hệ thống đang triển khai lại để khóa quyền truy cập." });
+    } catch (ex) {
+      return sendJson(res, 502, { error: ex.message || "Không thu hồi được tài khoản." });
+    }
   }
   if (pathname.startsWith("/api/")) {
     return sendJson(res, 404, { error: "Not found" });

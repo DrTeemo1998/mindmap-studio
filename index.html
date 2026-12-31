@@ -609,7 +609,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.1.1 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.2.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -649,7 +649,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   <div class="admin-panel">
     <div class="drawer-head">
       <div><h2>🛡️ Quản lý tài khoản</h2>
-      <p class="sub">Chỉ admin mới thấy nơi này. Cấp tài khoản mới bằng cách tạo cấu hình bên dưới, dán vào biến môi trường <b>MINDMAP_USERS</b> trên Render rồi triển khai lại.</p></div>
+      <p class="sub">Chỉ admin mới thấy nơi này. Điền thông tin rồi bấm <b>Cấp tài khoản ngay</b> — hệ thống tự lưu và triển khai lại, bạn không cần vào Render.</p></div>
       <button class="icon-btn" id="adminClose" aria-label="Đóng quản lý tài khoản"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <div class="section-label">Tài khoản hiện có</div>
@@ -665,10 +665,10 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
       <label style="align-self:end"><span class="admin-check" style="margin:0">
         <input type="checkbox" id="newAccExportData"> Cho xuất dữ liệu (Word/Excel/JSON…)</span></label>
     </div>
-    <button class="btn btn-primary" id="genAccBtn" style="width:100%;justify-content:center;margin-top:14px">Tạo cấu hình tài khoản</button>
+    <button class="btn btn-primary" id="genAccBtn" style="width:100%;justify-content:center;margin-top:14px">Cấp tài khoản ngay</button>
     <textarea id="adminConfigOut" readonly placeholder="Cấu hình tài khoản sẽ hiện ở đây (mật khẩu đã mã hóa)…" hidden></textarea>
     <button class="btn btn-ghost" id="copyAccBtn" style="width:100%;justify-content:center;margin-top:8px" hidden>📋 Sao chép cấu hình</button>
-    <p class="sub" style="margin-top:12px">Cách kích hoạt: Render → dịch vụ mindmap-studio → Environment → biến <b>MINDMAP_USERS</b> (dán cấu hình trong dấu ngoặc vuông [ ], nhiều tài khoản cách nhau bằng dấu phẩy) → Save → triển khai lại. Thu hồi quyền: xóa tài khoản khỏi biến đó rồi triển khai lại.</p>
+    <p class="sub" style="margin-top:12px">Sau khi cấp hoặc thu hồi, hệ thống tự triển khai lại khoảng 1 phút. Thu hồi quyền bằng nút <b>Thu hồi</b> cạnh từng tài khoản được cấp.</p>
   </div>
 </div>
 
@@ -789,7 +789,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.1.1 ================= */
+/* ================= Mindmap Studio v2.2.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -2937,7 +2937,22 @@ async function openAdmin(){
       if(acc.role==="admin"){const b=document.createElement("span");b.className="role-badge";b.textContent="Admin";name.append(b)}
       const meta=document.createElement("small");
       meta.textContent=(acc.role==="admin"?"Quản trị viên":"Người dùng")+" · quyền: "+acc.permissions.join(", ");
-      main.append(name,meta);row.append(main);list.append(row);
+      main.append(name,meta);row.append(main);
+      if(acc.source==="granted-env"){
+        const revoke=document.createElement("button");
+        revoke.className="btn btn-danger";revoke.textContent="Thu hồi";
+        revoke.addEventListener("click",async()=>{
+          if(!confirm("Thu hồi quyền đăng nhập của tài khoản "+acc.username+"?"))return;
+          revoke.disabled=true;
+          try{
+            const r=await fetch("/api/admin/accounts?username="+encodeURIComponent(acc.username),{method:"DELETE"});
+            const d=await r.json();if(!r.ok)throw new Error(d.error||"Không thu hồi được");
+            toast(d.message);openAdmin();
+          }catch(ex){toast(ex.message);revoke.disabled=false}
+        });
+        row.append(revoke);
+      }
+      list.append(row);
     });
   }catch(ex){list.innerHTML="";const p=document.createElement("p");p.className="sub";p.textContent=ex.message;list.append(p)}
 }
@@ -2947,17 +2962,27 @@ $("#adminModal").addEventListener("click",e=>{if(e.target.id==="adminModal")$("#
 $("#genAccBtn").addEventListener("click",async()=>{
   const btn=$("#genAccBtn");btn.disabled=true;
   try{
-    const r=await fetch("/api/admin/account-config",{method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({username:$("#newAccUser").value.trim(),
-        password:$("#newAccPass").value,role:$("#newAccRole").value,
-        exportData:$("#newAccExportData").checked})});
+    const payload={username:$("#newAccUser").value.trim(),
+      password:$("#newAccPass").value,role:$("#newAccRole").value,
+      exportData:$("#newAccExportData").checked};
+    const r=await fetch("/api/admin/accounts",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const data=await r.json();
-    if(!r.ok)throw new Error(data.error||"Không tạo được cấu hình");
+    if(r.ok){
+      toast(data.message);
+      $("#newAccUser").value="";$("#newAccPass").value="";
+      return;
+    }
+    if(r.status!==503)throw new Error(data.error||"Không cấp được tài khoản");
+    // Fallback while automatic granting is not activated yet.
+    const r2=await fetch("/api/admin/account-config",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data2=await r2.json();
+    if(!r2.ok)throw new Error(data2.error||"Không tạo được cấu hình");
     const out=$("#adminConfigOut");
     out.hidden=false;$("#copyAccBtn").hidden=false;
-    out.value=JSON.stringify([data.config],null,2);
-    toast("Đã tạo cấu hình — dán vào MINDMAP_USERS trên Render rồi triển khai lại");
+    out.value=JSON.stringify([data2.config],null,2);
+    toast("Cấp tự động chưa kích hoạt — đã tạo cấu hình để dán vào MINDMAP_USERS trên Render");
   }catch(ex){toast(ex.message)}
   btn.disabled=false;
 });

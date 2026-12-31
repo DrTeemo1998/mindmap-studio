@@ -546,6 +546,45 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
     }
     return sendJson(res, 200, { accounts: [...ACCOUNTS.values()].map(publicAccount) });
   }
+  if (pathname === "/api/account/password" && req.method === "POST") {
+    if (!session) return sendJson(res, 401, { error: "Bạn chưa đăng nhập." });
+    const account = ACCOUNTS.get(session.account.username.toLowerCase());
+    if (!account || account.source === "supabase") {
+      return sendJson(res, 400, { error: "Tài khoản đăng nhập bằng Gmail/code không có mật khẩu riêng để đổi." });
+    }
+    if (!RENDER_API_ENABLED) {
+      return sendJson(res, 503, { error: "Đổi mật khẩu tự động chưa được kích hoạt khóa Render API." });
+    }
+    const body = await readJson(req);
+    const current = String(body.currentPassword || "");
+    const next = String(body.newPassword || "");
+    if (!verifyPassword(account, current)) {
+      return sendJson(res, 401, { error: "Mật khẩu hiện tại không đúng." });
+    }
+    if (next.length < 8) return sendJson(res, 400, { error: "Mật khẩu mới cần ít nhất 8 ký tự." });
+    if (next === current) return sendJson(res, 400, { error: "Mật khẩu mới trùng mật khẩu hiện tại." });
+    try {
+      if (account.source === "admin-env") {
+        const put = await renderApi(
+          `/services/${RENDER_SERVICE_ID}/env-vars/MINDMAP_PASSWORD`,
+          { method: "PUT", body: JSON.stringify({ value: next }) });
+        if (!put.ok) throw new Error("Không lưu được mật khẩu mới.");
+        const deploy = await renderApi(`/services/${RENDER_SERVICE_ID}/deploys`,
+          { method: "POST", body: JSON.stringify({ clearCache: "do_not_clear" }) });
+        if (!deploy.ok) throw new Error("Đã lưu mật khẩu nhưng không kích hoạt được triển khai lại.");
+      } else {
+        const users = await readGrantedUsers();
+        const target = users.find(u => String(u.username).toLowerCase() === account.username.toLowerCase());
+        if (!target) return sendJson(res, 404, { error: "Không tìm thấy tài khoản." });
+        target.passwordHash = hashPassword(next);
+        await writeGrantedUsers(users);
+      }
+      return sendJson(res, 200, { ok: true,
+        message: "Đã đổi mật khẩu. Hệ thống đang triển khai lại khoảng 1 phút, sau đó hãy đăng nhập bằng mật khẩu mới." });
+    } catch (ex) {
+      return sendJson(res, 502, { error: ex.message || "Không đổi được mật khẩu." });
+    }
+  }
   if (pathname === "/api/admin/account-config" && req.method === "POST") {
     if (!hasPermission(session, "manage-accounts")) {
       return sendJson(res, 403, { error: "Chỉ admin mới cấp được tài khoản." });

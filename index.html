@@ -156,7 +156,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node .badges{display:inline-flex;gap:3px;color:var(--muted);font-size:11px;align-items:center}
 .node.level-0 .badges,.node.level-1 .badges{color:rgba(255,255,255,.85)}
 .collapse-btn{
-  position:absolute;top:50%;transform:translateY(-50%);z-index:3;
+  position:absolute;top:50%;transform:translateY(-50%);z-index:12;cursor:grab;touch-action:none;
   min-width:22px;height:22px;padding:0 5px;border-radius:99px;display:grid;place-items:center;
   background:var(--surface-solid);border:1.5px solid var(--branch,#7c5cff);color:var(--branch,#7c5cff);
   font-size:12px;font-weight:800;box-shadow:var(--shadow-sm);transition:.2s var(--ease)}
@@ -164,8 +164,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .node.side-right .collapse-btn{right:-13px}
 .node.side-left .collapse-btn{left:-13px}
 .node.level-0 .collapse-btn{display:none}
-.node.primary-selected.side-right .collapse-btn{right:-34px}
-.node.primary-selected.side-left .collapse-btn{left:-34px}
+.node.primary-selected.side-right .collapse-btn{right:-42px}
+.node.primary-selected.side-left .collapse-btn{left:-42px}
 /* resize handles: big square shape handles, drag to stretch / enlarge / shrink freely */
 .resize-handle{display:block;position:absolute;z-index:9;width:34px;height:34px;margin:-17px;
   touch-action:none;user-select:none;-webkit-user-select:none;
@@ -616,7 +616,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.2 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.4.3 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -809,7 +809,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.4.2 ================= */
+/* ================= Mindmap Studio v2.4.3 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;

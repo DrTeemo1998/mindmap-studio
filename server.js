@@ -47,6 +47,14 @@ const RENDER_API_KEY = process.env.RENDER_API_KEY || "";
 const RENDER_SERVICE_ID = process.env.RENDER_SERVICE_ID || "";
 const RENDER_API_BASE = (process.env.RENDER_API_BASE || "https://api.render.com/v1").replace(/\/$/, "");
 const RENDER_API_ENABLED = !!(RENDER_API_KEY && RENDER_SERVICE_ID);
+/* Gmail-code login sent from the owner's own Gmail via Gmail API.
+   One-time admin setup at /auth/gmail-setup stores a refresh token in
+   Render env GMAIL_REFRESH_TOKEN; codes are 6 digits, 10-minute expiry. */
+const GOOGLE_OAUTH_CLIENT_ID = process.env.GOOGLE_OAUTH_CLIENT_ID || "";
+const GOOGLE_OAUTH_CLIENT_SECRET = process.env.GOOGLE_OAUTH_CLIENT_SECRET || "";
+const GMAIL_REFRESH_TOKEN = process.env.GMAIL_REFRESH_TOKEN || "";
+const GMAIL_CODE_ENABLED = !!(GOOGLE_OAUTH_CLIENT_ID && GOOGLE_OAUTH_CLIENT_SECRET && GMAIL_REFRESH_TOKEN);
+const emailCodes = new Map();
 
 const FILES = {
   "/": ["index.html", "text/html; charset=utf-8", "no-store"],
@@ -214,6 +222,37 @@ function otpRateLimited(key) {
   return false;
 }
 
+async function gmailAccessToken() {
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: GOOGLE_OAUTH_CLIENT_ID,
+      client_secret: GOOGLE_OAUTH_CLIENT_SECRET,
+      refresh_token: GMAIL_REFRESH_TOKEN, grant_type: "refresh_token" }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.access_token) throw new Error("Không lấy được quyền gửi Gmail.");
+  return d.access_token;
+}
+async function sendGmailCode(email, code) {
+  const token = await gmailAccessToken();
+  const subject = `Mã đăng nhập Mindmap Studio: ${code}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">
+    <h2>Mã đăng nhập Mindmap Studio</h2>
+    <p>Nhập mã 6 số này để đăng nhập:</p>
+    <p style="font-size:36px;font-weight:bold;letter-spacing:6px">${code}</p>
+    <p>Mã hết hạn sau 10 phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.</p></div>`;
+  const raw = Buffer.from(
+    `From: Mindmap Studio <${ADMIN_EMAIL}>\r\nTo: ${email}\r\n` +
+    `Subject: =?UTF-8?B?${Buffer.from(subject).toString("base64")}?=\r\n` +
+    `MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${html}`
+  ).toString("base64url");
+  const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw }),
+  });
+  if (!r.ok) throw new Error("Gmail từ chối gửi mã đăng nhập.");
+}
 function makeAccountConfig(body) {
   const username = String(body.username || "").trim();
   const password = String(body.password || "");
@@ -453,6 +492,52 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
 .catch(e=>{document.body.innerHTML="<p>"+e.message+" <a href='/login'>Thử lại</a></p>"})}
 <\/script></body></html>`);
   }
+  if (pathname === "/auth/gmail-setup" && req.method === "GET") {
+    if (!hasPermission(session, "manage-accounts")) {
+      res.writeHead(302, { Location: "/login" }); return res.end();
+    }
+    if (!GOOGLE_OAUTH_CLIENT_ID) {
+      res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Chưa có GOOGLE_OAUTH_CLIENT_ID trên Render.");
+    }
+    const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0];
+    const redirectUri = `${proto}://${req.headers.host}/auth/gmail-callback`;
+    const url = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+      client_id: GOOGLE_OAUTH_CLIENT_ID, redirect_uri: redirectUri,
+      response_type: "code", scope: "https://www.googleapis.com/auth/gmail.send",
+      access_type: "offline", prompt: "consent", login_hint: ADMIN_EMAIL,
+    });
+    res.writeHead(302, { Location: url }); return res.end();
+  }
+  if (pathname === "/auth/gmail-callback" && req.method === "GET") {
+    if (!hasPermission(session, "manage-accounts")) {
+      res.writeHead(302, { Location: "/login" }); return res.end();
+    }
+    const code = new URL(req.url, "http://localhost").searchParams.get("code") || "";
+    const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0];
+    const redirectUri = `${proto}://${req.headers.host}/auth/gmail-callback`;
+    try {
+      const r = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code, client_id: GOOGLE_OAUTH_CLIENT_ID,
+          client_secret: GOOGLE_OAUTH_CLIENT_SECRET, redirect_uri: redirectUri,
+          grant_type: "authorization_code" }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.refresh_token) throw new Error("Google không cấp refresh token.");
+      const put = await renderApi(
+        `/services/${RENDER_SERVICE_ID}/env-vars/GMAIL_REFRESH_TOKEN`,
+        { method: "PUT", body: JSON.stringify({ value: d.refresh_token }) });
+      if (!put.ok) throw new Error("Không lưu được khóa gửi Gmail.");
+      await renderApi(`/services/${RENDER_SERVICE_ID}/deploys`,
+        { method: "POST", body: JSON.stringify({ clearCache: "do_not_clear" }) });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end("<p>Đã kích hoạt gửi mã 6 số qua Gmail. Hệ thống đang triển khai lại khoảng 1 phút. <a href='/'>Về Mindmap Studio</a></p>");
+    } catch (ex) {
+      res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Không kích hoạt được gửi Gmail: " + ex.message);
+    }
+  }
   if (pathname === "/api/auth/supabase-session" && req.method === "POST") {
     if (!SUPABASE_ENABLED) return sendJson(res, 503, { error: "Đăng nhập Gmail chưa được admin kích hoạt." });
     const { access_token = "" } = await readJson(req);
@@ -462,7 +547,7 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
       { "Set-Cookie": sessionCookie(req, createSession(account), SESSION_TTL_MS / 1000) });
   }
   if (pathname === "/api/auth/send-code" && req.method === "POST") {
-    if (!SUPABASE_ENABLED) return sendJson(res, 503, { error: "Gửi code chưa được admin kích hoạt khóa dịch vụ." });
+    if (!SUPABASE_ENABLED && !GMAIL_CODE_ENABLED) return sendJson(res, 503, { error: "Gửi code chưa được admin kích hoạt khóa dịch vụ." });
     const body = await readJson(req);
     const email = String(body.email || "").trim().toLowerCase();
     const phone = String(body.phone || "").trim();
@@ -477,6 +562,15 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
     if (otpRateLimited(`${req.socket.remoteAddress || ""}|${target}`)) {
       return sendJson(res, 429, { error: "Gửi code quá nhiều lần. Vui lòng thử lại sau 15 phút." });
     }
+    if (email && GMAIL_CODE_ENABLED) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      emailCodes.set(email, { hash: hashPassword(code),
+        expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
+      try { await sendGmailCode(email, code); }
+      catch (ex) { emailCodes.delete(email);
+        return sendJson(res, 502, { error: ex.message }); }
+      return sendJson(res, 200, { ok: true });
+    }
     const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0];
     const emailRedirectTo = `${proto}://${req.headers.host}/auth/callback`;
     const { ok, data } = await supabaseFetch("/auth/v1/otp", {
@@ -490,12 +584,30 @@ body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
     return sendJson(res, 200, { ok: true });
   }
   if (pathname === "/api/auth/verify-code" && req.method === "POST") {
-    if (!SUPABASE_ENABLED) return sendJson(res, 503, { error: "Xác nhận code chưa được admin kích hoạt khóa dịch vụ." });
+    if (!SUPABASE_ENABLED && !GMAIL_CODE_ENABLED) return sendJson(res, 503, { error: "Xác nhận code chưa được admin kích hoạt khóa dịch vụ." });
     const body = await readJson(req);
     const email = String(body.email || "").trim().toLowerCase();
     const phone = String(body.phone || "").trim();
     const code = String(body.code || "").trim();
     if ((!email && !phone) || !code) return sendJson(res, 400, { error: "Thiếu thông tin hoặc mã code." });
+    if (email && emailCodes.has(email)) {
+      const entry = emailCodes.get(email);
+      entry.attempts += 1;
+      if (entry.expiresAt < Date.now() || entry.attempts > 5) {
+        emailCodes.delete(email);
+        return sendJson(res, 401, { error: "Mã code đã hết hạn. Vui lòng gửi mã mới." });
+      }
+      if (!verifyPassword({ passwordHash: entry.hash }, code)) {
+        return sendJson(res, 401, { error: "Mã code không đúng." });
+      }
+      emailCodes.delete(email);
+      const isAdmin = email === ADMIN_EMAIL;
+      const account = { username: email, role: isAdmin ? "admin" : "user",
+        permissions: isAdmin ? [...ALL_PERMISSIONS] : ["use", "export-image"],
+        source: "supabase" };
+      return sendJson(res, 200, { ok: true, account: publicAccount(account) },
+        { "Set-Cookie": sessionCookie(req, createSession(account), SESSION_TTL_MS / 1000) });
+    }
     const { ok, data } = await supabaseFetch("/auth/v1/verify", {
       method: "POST",
       body: JSON.stringify(email

@@ -27,6 +27,18 @@ const SESSION_SECRET = process.env.MINDMAP_SESSION_SECRET ||
   crypto.createHash("sha256").update("mindmap-session:" + ADMIN_USERNAME + ":" + ADMIN_PASSWORD).digest("hex");
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const ALL_PERMISSIONS = ["use", "export-image", "export-data", "manage-accounts"];
+/* Optional Supabase Auth integration: Google (Gmail) sign-in, email OTP and
+   phone OTP registration/login. Accounts persist in Supabase, so registered
+   users survive restarts. Enable by setting on the host:
+     SUPABASE_URL, SUPABASE_ANON_KEY
+     MINDMAP_ADMIN_EMAIL   (this Gmail gets admin rights)
+     MINDMAP_ADMIN_PHONE   (optional, this phone gets admin rights)
+   Google provider and phone SMS provider are configured in Supabase. */
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
+const ADMIN_EMAIL = (process.env.MINDMAP_ADMIN_EMAIL || "").trim().toLowerCase();
+const ADMIN_PHONE = (process.env.MINDMAP_ADMIN_PHONE || "").trim();
+const SUPABASE_ENABLED = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 const FILES = {
   "/": ["index.html", "text/html; charset=utf-8", "no-store"],
@@ -97,7 +109,8 @@ function sign(payloadB64) {
 }
 function createSession(account) {
   const payload = {
-    u: account.username, role: account.role,
+    u: account.username, role: account.role, permissions: account.permissions,
+    auth: account.source || "local",
     exp: Date.now() + SESSION_TTL_MS, jti: crypto.randomBytes(16).toString("hex"),
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -114,7 +127,15 @@ function readSession(req) {
   catch { return null; }
   if (!payload.exp || payload.exp < Date.now()) return null;
   if (revokedSessions.has(payload.jti)) return null;
-  const account = ACCOUNTS.get(String(payload.u || "").toLowerCase());
+  let account = ACCOUNTS.get(String(payload.u || "").toLowerCase());
+  if (!account && payload.auth === "supabase" && payload.u) {
+    const role = payload.role === "admin" ? "admin" : "user";
+    account = { username: payload.u, role, source: "supabase",
+      permissions: role === "admin" ? [...ALL_PERMISSIONS]
+        : (Array.isArray(payload.permissions)
+            ? payload.permissions.filter(x => ALL_PERMISSIONS.includes(x) && x !== "manage-accounts")
+            : ["use", "export-image"]) };
+  }
   if (!account) return null;
   return { account, payload };
 }
@@ -146,6 +167,45 @@ function hasPermission(session, permission) {
   return !!session && session.account.permissions.includes(permission);
 }
 
+async function supabaseFetch(pathname, options = {}) {
+  const response = await fetch(SUPABASE_URL + pathname, {
+    ...options,
+    headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json",
+      ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+}
+function accountFromSupabaseUser(user) {
+  const email = (user.email || "").toLowerCase();
+  const phone = user.phone || "";
+  const isAdmin = (!!email && email === ADMIN_EMAIL) || (!!phone && phone === ADMIN_PHONE);
+  return {
+    username: email || phone || user.id,
+    role: isAdmin ? "admin" : "user",
+    permissions: isAdmin ? [...ALL_PERMISSIONS] : ["use", "export-image"],
+    source: "supabase",
+  };
+}
+async function sessionFromSupabaseToken(accessToken) {
+  if (!accessToken) return null;
+  const { ok, data } = await supabaseFetch("/auth/v1/user", {
+    headers: { "Authorization": `Bearer ${accessToken}` },
+  });
+  if (!ok || !data.id) return null;
+  return accountFromSupabaseUser(data);
+}
+const otpAttempts = new Map();
+function otpRateLimited(key) {
+  const now = Date.now();
+  const entry = otpAttempts.get(key);
+  if (entry && entry.resetAt > now && entry.count >= 5) return true;
+  otpAttempts.set(key, entry && entry.resetAt > now
+    ? { count: entry.count + 1, resetAt: entry.resetAt }
+    : { count: 1, resetAt: now + 15 * 60 * 1000 });
+  return false;
+}
+
 const LOGIN_PAGE = `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,53 +215,139 @@ const LOGIN_PAGE = `<!doctype html>
 font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#20233a;
 background:radial-gradient(900px 600px at 15% 0%,#e7ddff,transparent),
 radial-gradient(800px 600px at 100% 100%,#ffe3ef,transparent),#f5f5fb;padding:20px}
-.card{width:min(400px,100%);background:rgba(255,255,255,.92);border:1px solid #e4e4f2;
-border-radius:24px;padding:34px 30px;box-shadow:0 24px 60px rgba(60,50,140,.16)}
+.card{width:min(430px,100%);background:rgba(255,255,255,.94);border:1px solid #e4e4f2;
+border-radius:24px;padding:32px 30px;box-shadow:0 24px 60px rgba(60,50,140,.16)}
 .logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:27px;
 background:linear-gradient(135deg,#7c5cff,#ff6aa9);color:#fff;margin-bottom:16px}
-h1{margin:0 0 6px;font-size:24px}p{margin:0 0 22px;color:#6b6f8a;line-height:1.55;font-size:14.5px}
-label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+h1{margin:0 0 6px;font-size:24px}p{margin:0 0 18px;color:#6b6f8a;line-height:1.55;font-size:14.5px}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
 input{width:100%;padding:12px 14px;border:1.5px solid #ddddef;border-radius:13px;font-size:15px;outline:none}
 input:focus{border-color:#7c5cff;box-shadow:0 0 0 4px rgba(124,92,255,.15)}
-button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:13px;cursor:pointer;
-background:linear-gradient(135deg,#7c5cff,#ff6aa9);color:#fff;font-size:15.5px;font-weight:800}
-button:disabled{opacity:.6;cursor:wait}
-.err{display:none;margin-top:14px;background:#fff0f2;color:#c2264a;border-radius:11px;
-padding:10px 12px;font-size:13.5px;font-weight:650}
-.note{margin-top:18px;font-size:12.5px;color:#8a8ea8;text-align:center}
+button{width:100%;padding:12.5px;border:0;border-radius:13px;cursor:pointer;font-size:15px;font-weight:800}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{margin-top:18px;background:linear-gradient(135deg,#7c5cff,#ff6aa9);color:#fff}
+.google{margin-top:4px;background:#fff;color:#20233a;border:1.5px solid #ddddef;
+display:flex;align-items:center;justify-content:center;gap:10px}
+.google .g{font-weight:900;font-size:18px;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);
+-webkit-background-clip:text;background-clip:text;color:transparent}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0 4px;color:#9a9eb8;font-size:12.5px;font-weight:700}
+.divider:before,.divider:after{content:"";flex:1;height:1px;background:#e4e4f2}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#f0f0f8;border-radius:13px;padding:5px;margin-top:8px}
+.tabs button{padding:9px 4px;background:transparent;color:#6b6f8a;font-size:13px;border-radius:9px}
+.tabs button.on{background:#fff;color:#20233a;box-shadow:0 3px 10px rgba(60,50,140,.12)}
+.panel{display:none}.panel.on{display:block}
+.msg{display:none;margin-top:14px;border-radius:11px;padding:10px 12px;font-size:13.5px;font-weight:650;line-height:1.5}
+.msg.err{background:#fff0f2;color:#c2264a}.msg.ok{background:#e9f9f0;color:#12784a}
+.note{margin-top:18px;font-size:12.5px;color:#8a8ea8;text-align:center;line-height:1.6}
+.code-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.code-row button{width:auto;padding:12px 16px;background:#20233a;color:#fff}
 </style></head><body>
 <main class="card">
 <div class="logo">🧠</div>
 <h1>Mindmap Studio</h1>
-<p>Phần mềm riêng tư. Đăng nhập bằng tài khoản được cấp để sử dụng.</p>
+<p>Đăng nhập hoặc đăng ký bằng Gmail, mã code gửi về Gmail / số điện thoại, hoặc tài khoản được admin cấp.</p>
+
+<button class="google" id="googleBtn" disabled><span class="g">G</span> Đăng nhập / đăng ký bằng Gmail</button>
+
+<div class="divider">hoặc</div>
+<div class="tabs" role="tablist">
+<button type="button" class="on" data-tab="password">Tài khoản</button>
+<button type="button" data-tab="email">Code Gmail</button>
+<button type="button" data-tab="phone">Code điện thoại</button>
+</div>
+
+<section class="panel on" id="panel-password">
 <form id="loginForm">
 <label for="username">Tên đăng nhập</label>
-<input id="username" autocomplete="username" required autofocus>
+<input id="username" autocomplete="username" required>
 <label for="password">Mật khẩu</label>
 <input id="password" type="password" autocomplete="current-password" required>
-<button id="submitBtn" type="submit">Đăng nhập</button>
-<div class="err" id="errorBox"></div>
+<button class="primary" id="submitBtn" type="submit">Đăng nhập</button>
 </form>
-<div class="note">Chỉ tài khoản do quản trị viên (admin) cấp mới vào được.</div>
+</section>
+
+<section class="panel" id="panel-email">
+<label for="email">Địa chỉ Gmail</label>
+<div class="code-row"><input id="email" type="email" autocomplete="email" placeholder="ban@gmail.com">
+<button type="button" id="sendEmailCode" disabled>Gửi code</button></div>
+<label for="emailCode">Mã code trong Gmail</label>
+<input id="emailCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Nhập mã 6 số">
+<button class="primary" type="button" id="verifyEmailCode" disabled>Xác nhận code / Đăng ký</button>
+</section>
+
+<section class="panel" id="panel-phone">
+<label for="phone">Số điện thoại (kèm mã quốc gia)</label>
+<div class="code-row"><input id="phone" type="tel" autocomplete="tel" placeholder="+8490xxxxxxx">
+<button type="button" id="sendPhoneCode" disabled>Gửi code</button></div>
+<label for="phoneCode">Mã code trong tin nhắn</label>
+<input id="phoneCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Nhập mã 6 số">
+<button class="primary" type="button" id="verifyPhoneCode" disabled>Xác nhận code / Đăng ký</button>
+</section>
+
+<div class="msg" id="msgBox"></div>
+<div class="note" id="configNote">Đăng ký lần đầu bằng Gmail hoặc code sẽ tự tạo tài khoản người dùng. Gmail/số điện thoại của admin được cấp toàn quyền.</div>
 </main>
 <script>
-const form=document.getElementById("loginForm"),err=document.getElementById("errorBox"),
-btn=document.getElementById("submitBtn");
-form.addEventListener("submit",async e=>{
-  e.preventDefault();err.style.display="none";btn.disabled=true;btn.textContent="Đang đăng nhập…";
-  try{
-    const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({username:document.getElementById("username").value.trim(),
-        password:document.getElementById("password").value})});
-    const data=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(data.error||"Đăng nhập không thành công");
-    location.href="/";
-  }catch(ex){
-    err.textContent=ex.message;err.style.display="block";
-    btn.disabled=false;btn.textContent="Đăng nhập";
-  }
+const msg=document.getElementById("msgBox");
+function show(text,ok){msg.textContent=text;msg.className="msg "+(ok?"ok":"err");msg.style.display="block"}
+function hide(){msg.style.display="none"}
+document.querySelectorAll(".tabs button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel-"+btn.dataset.tab));
+    hide();
+  });
 });
+fetch("/api/auth/config").then(r=>r.json()).then(cfg=>{
+  const on=!!cfg.supabase;
+  ["googleBtn","sendEmailCode","verifyEmailCode","sendPhoneCode","verifyPhoneCode"]
+    .forEach(id=>document.getElementById(id).disabled=!on);
+  if(!on)document.getElementById("configNote").textContent=
+    "Đăng nhập Gmail / gửi code đang chờ admin kích hoạt khóa dịch vụ. Hiện dùng tài khoản được cấp ở thẻ Tài khoản.";
+}).catch(()=>{});
+document.getElementById("googleBtn").addEventListener("click",()=>{location.href="/auth/google"});
+async function post(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||"Có lỗi xảy ra, vui lòng thử lại");
+  return data;
+}
+const loginForm=document.getElementById("loginForm"),submitBtn=document.getElementById("submitBtn");
+loginForm.addEventListener("submit",async e=>{
+  e.preventDefault();hide();submitBtn.disabled=true;submitBtn.textContent="Đang đăng nhập…";
+  try{
+    await post("/api/login",{username:document.getElementById("username").value.trim(),
+      password:document.getElementById("password").value});
+    location.href="/";
+  }catch(ex){show(ex.message,false);submitBtn.disabled=false;submitBtn.textContent="Đăng nhập"}
+});
+async function sendCode(kind){
+  hide();
+  const input=document.getElementById(kind);
+  const value=input.value.trim();
+  if(!value){show(kind==="email"?"Vui lòng nhập địa chỉ Gmail":"Vui lòng nhập số điện thoại kèm mã quốc gia, vd +8490xxxxxxx",false);return}
+  try{
+    await post("/api/auth/send-code",kind==="email"?{email:value}:{phone:value});
+    show(kind==="email"?"Đã gửi code về Gmail của bạn. Kiểm tra hộp thư đến và thư rác.":"Đã gửi code về số điện thoại của bạn.",true);
+    document.getElementById(kind+"Code").focus();
+  }catch(ex){show(ex.message,false)}
+}
+async function verifyCode(kind){
+  hide();
+  const value=document.getElementById(kind).value.trim();
+  const code=document.getElementById(kind+"Code").value.trim();
+  if(!value||!code){show("Vui lòng nhập đầy đủ thông tin và mã code",false);return}
+  try{
+    await post("/api/auth/verify-code",kind==="email"?{email:value,code:code}:{phone:value,code:code});
+    location.href="/";
+  }catch(ex){show(ex.message,false)}
+}
+document.getElementById("sendEmailCode").addEventListener("click",()=>sendCode("email"));
+document.getElementById("sendPhoneCode").addEventListener("click",()=>sendCode("phone"));
+document.getElementById("verifyEmailCode").addEventListener("click",()=>verifyCode("email"));
+document.getElementById("verifyPhoneCode").addEventListener("click",()=>verifyCode("phone"));
 </script></body></html>`;
+
 
 const server = http.createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -226,6 +372,89 @@ const server = http.createServer(async (req, res) => {
     if (session) { res.writeHead(302, { Location: "/" }); return res.end(); }
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     return res.end(LOGIN_PAGE);
+  }
+  if (pathname === "/api/auth/config" && req.method === "GET") {
+    return sendJson(res, 200, { supabase: SUPABASE_ENABLED,
+      google: SUPABASE_ENABLED, emailCode: SUPABASE_ENABLED, phoneCode: SUPABASE_ENABLED });
+  }
+  if (pathname === "/auth/google" && req.method === "GET") {
+    if (!SUPABASE_ENABLED) {
+      res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Đăng nhập Gmail chưa được admin kích hoạt.");
+    }
+    const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0];
+    const redirectTo = `${proto}://${req.headers.host}/auth/callback`;
+    const url = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
+    res.writeHead(302, { Location: url, "Cache-Control": "no-store" });
+    return res.end();
+  }
+  if (pathname === "/auth/callback" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(`<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<title>Đang đăng nhập…</title></head><body style="font-family:system-ui;padding:32px">
+<p>Đang hoàn tất đăng nhập bằng Gmail…</p><script>
+const params=new URLSearchParams(location.hash.slice(1));
+const token=params.get("access_token");
+if(!token){document.body.innerHTML="<p>Đăng nhập Gmail không thành công. <a href='/login'>Thử lại</a></p>"}
+else{fetch("/api/auth/supabase-session",{method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({access_token:token})}).then(r=>r.json().then(d=>({r,d})))
+.then(({r,d})=>{if(!r.ok)throw new Error(d.error||"Đăng nhập không thành công");location.href="/"})
+.catch(e=>{document.body.innerHTML="<p>"+e.message+" <a href='/login'>Thử lại</a></p>"})}
+<\/script></body></html>`);
+  }
+  if (pathname === "/api/auth/supabase-session" && req.method === "POST") {
+    if (!SUPABASE_ENABLED) return sendJson(res, 503, { error: "Đăng nhập Gmail chưa được admin kích hoạt." });
+    const { access_token = "" } = await readJson(req);
+    const account = await sessionFromSupabaseToken(access_token).catch(() => null);
+    if (!account) return sendJson(res, 401, { error: "Phiên đăng nhập Gmail không hợp lệ." });
+    return sendJson(res, 200, { ok: true, account: publicAccount(account) },
+      { "Set-Cookie": sessionCookie(req, createSession(account), SESSION_TTL_MS / 1000) });
+  }
+  if (pathname === "/api/auth/send-code" && req.method === "POST") {
+    if (!SUPABASE_ENABLED) return sendJson(res, 503, { error: "Gửi code chưa được admin kích hoạt khóa dịch vụ." });
+    const body = await readJson(req);
+    const email = String(body.email || "").trim().toLowerCase();
+    const phone = String(body.phone || "").trim();
+    if (!email && !phone) return sendJson(res, 400, { error: "Vui lòng nhập Gmail hoặc số điện thoại." });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return sendJson(res, 400, { error: "Địa chỉ Gmail chưa đúng." });
+    }
+    if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) {
+      return sendJson(res, 400, { error: "Số điện thoại cần kèm mã quốc gia, vd +8490xxxxxxx." });
+    }
+    const target = email || phone;
+    if (otpRateLimited(`${req.socket.remoteAddress || ""}|${target}`)) {
+      return sendJson(res, 429, { error: "Gửi code quá nhiều lần. Vui lòng thử lại sau 15 phút." });
+    }
+    const { ok, data } = await supabaseFetch("/auth/v1/otp", {
+      method: "POST",
+      body: JSON.stringify(email ? { email, create_user: true } : { phone, create_user: true }),
+    }).catch(() => ({ ok: false, data: {} }));
+    if (!ok) return sendJson(res, 502, { error: data.msg || data.message ||
+      "Không gửi được code. Admin cần kiểm tra cấu hình Gmail/SMS trong Supabase." });
+    return sendJson(res, 200, { ok: true });
+  }
+  if (pathname === "/api/auth/verify-code" && req.method === "POST") {
+    if (!SUPABASE_ENABLED) return sendJson(res, 503, { error: "Xác nhận code chưa được admin kích hoạt khóa dịch vụ." });
+    const body = await readJson(req);
+    const email = String(body.email || "").trim().toLowerCase();
+    const phone = String(body.phone || "").trim();
+    const code = String(body.code || "").trim();
+    if ((!email && !phone) || !code) return sendJson(res, 400, { error: "Thiếu thông tin hoặc mã code." });
+    const { ok, data } = await supabaseFetch("/auth/v1/verify", {
+      method: "POST",
+      body: JSON.stringify(email
+        ? { email, token: code, type: "email" }
+        : { phone, token: code, type: "sms" }),
+    }).catch(() => ({ ok: false, data: {} }));
+    if (!ok || !data.access_token) {
+      return sendJson(res, 401, { error: "Mã code không đúng hoặc đã hết hạn." });
+    }
+    const account = data.user ? accountFromSupabaseUser(data.user)
+      : await sessionFromSupabaseToken(data.access_token).catch(() => null);
+    if (!account) return sendJson(res, 401, { error: "Không xác nhận được tài khoản." });
+    return sendJson(res, 200, { ok: true, account: publicAccount(account) },
+      { "Set-Cookie": sessionCookie(req, createSession(account), SESSION_TTL_MS / 1000) });
   }
   if (pathname === "/api/login" && req.method === "POST") {
     const { username = "", password = "" } = await readJson(req);

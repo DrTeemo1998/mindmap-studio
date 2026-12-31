@@ -44,3 +44,8 @@ Bản riêng trên Render có trang đăng nhập riêng (`/login`), nút tài k
 - **Người dùng**: dùng app và xuất ảnh tổng thể; chỉ khi admin cấp thêm quyền `export-data` mới xuất được Word/Excel/Markdown/JSON và nhập dữ liệu.
 
 Admin cấp tài khoản mới trong **Quản lý tài khoản**: nhập tên đăng nhập, mật khẩu, chọn quyền, bấm tạo cấu hình (mật khẩu đã mã hóa), dán vào biến môi trường `MINDMAP_USERS` trên Render (mảng JSON) rồi triển khai lại. Thu hồi quyền bằng cách xóa tài khoản khỏi biến đó và triển khai lại. Phiên đăng nhập giữ 7 ngày, đăng xuất hủy phiên ngay.
+
+
+### Đăng ký / đăng nhập bằng Gmail và mã code
+
+Trang đăng nhập có thêm: nút **Đăng nhập / đăng ký bằng Gmail**, thẻ **Code Gmail** và thẻ **Code điện thoại** (đăng ký lần đầu bằng Gmail/code tự tạo tài khoản người dùng; Gmail/số điện thoại của admin được toàn quyền). Tính năng chạy qua Supabase Auth để tài khoản đăng ký được lưu bền. Kích hoạt bằng biến môi trường trên Render: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `MINDMAP_ADMIN_EMAIL` (và tùy chọn `MINDMAP_ADMIN_PHONE`). Trong Supabase cần bật Email provider (OTP), Google provider (kèm OAuth Client ID/Secret của Google Cloud, redirect về Supabase callback), và Phone provider kèm nhà cung cấp SMS (Twilio…) nếu muốn gửi code về số điện thoại — SMS thường tốn phí theo tin. Chưa cấu hình thì các nút Gmail/code hiện mờ kèm thông báo chờ admin kích hoạt, đăng nhập tài khoản/mật khẩu vẫn dùng bình thường.

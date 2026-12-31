@@ -397,6 +397,35 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   border:1px solid var(--border);border-radius:4px;padding:0 3px;line-height:1.5;background:rgba(127,132,165,.12)}
 #nodeActions button.kb-focus{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;transform:translateY(-2px) scale(1.05)}
 #nodeActions button.kb-focus .key{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.18)}
+#accountMenu{min-width:250px}
+#accountMenu .account-head{padding:10px 12px 8px}
+#accountMenu .account-head b{display:block;font-size:14.5px}
+#accountMenu .account-head small{color:var(--muted);font-size:12px}
+.role-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;
+  background:linear-gradient(135deg,#7c5cff,#ff6aa9);color:#fff;font-size:10.5px;
+  font-weight:800;vertical-align:2px;text-transform:uppercase;letter-spacing:.04em}
+#adminModal{position:fixed;inset:0;z-index:86;display:grid;grid-template-columns:minmax(0,620px);
+  place-items:center;justify-content:center;padding:18px;background:rgba(20,22,45,.45);
+  backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
+#adminModal.open{opacity:1;pointer-events:auto}
+.admin-panel{background:var(--panel);border:1px solid var(--border);border-radius:22px;
+  box-shadow:var(--shadow);padding:22px;max-height:88vh;overflow:auto;
+  transform:translateY(10px) scale(.985);transition:transform .3s var(--ease)}
+#adminModal.open .admin-panel{transform:none}
+.admin-account{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);
+  border-radius:13px;margin-bottom:8px;background:rgba(127,132,165,.06)}
+.admin-account b{font-size:14px}.admin-account small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.admin-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.admin-form label{font-size:12.5px;font-weight:750;display:block}
+.admin-form input,.admin-form select{width:100%;margin-top:5px;padding:10px 12px;border-radius:11px;
+  border:1px solid var(--border);background:rgba(127,132,165,.09);outline:none;font:inherit}
+.admin-form input:focus,.admin-form select:focus{border-color:var(--accent);
+  box-shadow:0 0 0 3.5px rgba(124,92,255,.15)}
+.admin-check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;margin-top:12px}
+#adminConfigOut{width:100%;min-height:96px;margin-top:10px;padding:11px 12px;border-radius:12px;
+  border:1px dashed var(--border);background:rgba(127,132,165,.07);font:12px/1.55 ui-monospace,monospace;
+  outline:none;resize:vertical}
+@media (max-width:560px){.admin-form{grid-template-columns:1fr}}
 #helpModal{position:fixed;inset:0;z-index:84;display:grid;grid-template-columns:minmax(0,620px);place-items:center;justify-content:center;padding:18px;
   background:rgba(15,17,32,.48);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:.3s var(--ease)}
 #helpModal.open{opacity:1;pointer-events:auto}
@@ -508,6 +537,15 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     </div>
   </div>
   <button class="btn btn-primary" id="newMapBtn"><svg class="ic"><use href="#i-plus"/></svg><span class="btn-label">Sơ đồ mới</span></button>
+  <div class="menu-wrap" id="accountWrap" hidden>
+    <button class="btn btn-ghost" id="accountBtn" aria-label="Tài khoản">👤<span class="btn-label" id="accountName">Tài khoản</span></button>
+    <div class="menu" id="accountMenu">
+      <div class="account-head"><b id="accountTitle">Tài khoản</b><small id="accountRole"></small></div>
+      <hr>
+      <button id="adminBtn" hidden>🛡️ Quản lý tài khoản (admin)</button>
+      <button id="logoutBtn">🚪 Đăng xuất</button>
+    </div>
+  </div>
   <input type="file" id="fileInput" accept=".json,.md,.markdown,.txt" hidden>
 </header>
 
@@ -571,7 +609,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v1.9.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.0.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -606,6 +644,33 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 </aside>
 
 
+
+<div id="adminModal" role="dialog" aria-modal="true" aria-label="Quản lý tài khoản">
+  <div class="admin-panel">
+    <div class="drawer-head">
+      <div><h2>🛡️ Quản lý tài khoản</h2>
+      <p class="sub">Chỉ admin mới thấy nơi này. Cấp tài khoản mới bằng cách tạo cấu hình bên dưới, dán vào biến môi trường <b>MINDMAP_USERS</b> trên Render rồi triển khai lại.</p></div>
+      <button class="icon-btn" id="adminClose" aria-label="Đóng quản lý tài khoản"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="section-label">Tài khoản hiện có</div>
+    <div id="adminAccountList"><p class="sub">Đang tải…</p></div>
+    <div class="section-label" style="margin-top:18px">Cấp tài khoản mới</div>
+    <div class="admin-form">
+      <label>Tên đăng nhập<input id="newAccUser" autocomplete="off" placeholder="vd: lan.anh"></label>
+      <label>Mật khẩu (ít nhất 8 ký tự)<input id="newAccPass" type="text" autocomplete="off" placeholder="Mật khẩu cấp cho người dùng"></label>
+      <label>Quyền<select id="newAccRole">
+        <option value="user">Người dùng — dùng app, xuất ảnh</option>
+        <option value="admin">Admin — toàn quyền, quản lý tài khoản</option>
+      </select></label>
+      <label style="align-self:end"><span class="admin-check" style="margin:0">
+        <input type="checkbox" id="newAccExportData"> Cho xuất dữ liệu (Word/Excel/JSON…)</span></label>
+    </div>
+    <button class="btn btn-primary" id="genAccBtn" style="width:100%;justify-content:center;margin-top:14px">Tạo cấu hình tài khoản</button>
+    <textarea id="adminConfigOut" readonly placeholder="Cấu hình tài khoản sẽ hiện ở đây (mật khẩu đã mã hóa)…" hidden></textarea>
+    <button class="btn btn-ghost" id="copyAccBtn" style="width:100%;justify-content:center;margin-top:8px" hidden>📋 Sao chép cấu hình</button>
+    <p class="sub" style="margin-top:12px">Cách kích hoạt: Render → dịch vụ mindmap-studio → Environment → biến <b>MINDMAP_USERS</b> (dán cấu hình trong dấu ngoặc vuông [ ], nhiều tài khoản cách nhau bằng dấu phẩy) → Save → triển khai lại. Thu hồi quyền: xóa tài khoản khỏi biến đó rồi triển khai lại.</p>
+  </div>
+</div>
 
 <div id="stylesModal" role="dialog" aria-modal="true" aria-label="Phong cách mindmap">
   <div class="styles-panel">
@@ -724,7 +789,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v1.9.0 ================= */
+/* ================= Mindmap Studio v2.0.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -2757,7 +2822,7 @@ function exportPNG(transparent=false){
 }
 
 /* ---------- menus / toolbar wiring ---------- */
-function closeMenus(){$("#exportMenu").classList.remove("open")}
+function closeMenus(){$("#exportMenu").classList.remove("open");$("#accountMenu")?.classList.remove("open")}
 $("#exportBtn").addEventListener("click",e=>{e.stopPropagation();$("#exportMenu").classList.toggle("open")});
 $("#exportMenu").addEventListener("click",e=>{
   const b=e.target.closest("[data-export]");
@@ -2805,6 +2870,90 @@ $("#mapTitle").addEventListener("input",e=>{map().title=e.target.value;touch();u
 $("#mapTitle").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
 $("#hintClose").addEventListener("click",()=>{$("#hint").classList.add("hidden");state.hintSeen=true;state.hintV3=true;save()});
 
+/* ---------- account: login session, logout, admin rights ---------- */
+let currentAccount=null;
+async function initAccount(){
+  let data=null;
+  try{
+    const r=await fetch("/api/me",{headers:{"Accept":"application/json"}});
+    if(r.status===401){location.href="/login";return}
+    if(!r.ok)return; // static hosting without account server: hide account UI
+    data=await r.json();
+  }catch{return}
+  currentAccount=data.account;
+  $("#accountWrap").hidden=false;
+  $("#accountName").textContent=currentAccount.username;
+  $("#accountTitle").innerHTML="";
+  $("#accountTitle").append(currentAccount.username);
+  if(currentAccount.role==="admin"){
+    const badge=document.createElement("span");badge.className="role-badge";badge.textContent="Admin";
+    $("#accountTitle").append(badge);
+  }
+  $("#accountRole").textContent=currentAccount.role==="admin"
+    ?"Quản trị viên — toàn quyền":"Người dùng — quyền: "+currentAccount.permissions.join(", ");
+  $("#adminBtn").hidden=!currentAccount.permissions.includes("manage-accounts");
+  if(!currentAccount.permissions.includes("export-data")){
+    $$('#exportMenu [data-export="docx"],#exportMenu [data-export="xlsx"],#exportMenu [data-export="md"],#exportMenu [data-export="json"]')
+      .forEach(b=>b.hidden=true);
+    $("#importBtn").hidden=true;
+    const backup=$("#backupBtn");if(backup)backup.hidden=true;
+  }
+}
+$("#accountBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  const menu=$("#accountMenu"),was=menu.classList.contains("open");
+  closeMenus();if(!was)menu.classList.add("open");
+});
+$("#logoutBtn").addEventListener("click",async()=>{
+  closeMenus();
+  try{await fetch("/api/logout",{method:"POST"})}catch{}
+  try{const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)))}catch{}
+  location.href="/login";
+});
+async function openAdmin(){
+  closeMenus();$("#adminModal").classList.add("open");
+  const list=$("#adminAccountList");list.innerHTML='<p class="sub">Đang tải…</p>';
+  try{
+    const r=await fetch("/api/admin/accounts");
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||"Không tải được danh sách tài khoản");
+    list.innerHTML="";
+    data.accounts.forEach(acc=>{
+      const row=document.createElement("div");row.className="admin-account";
+      const main=document.createElement("div");main.style.flex="1";
+      const name=document.createElement("b");name.textContent=acc.username;
+      if(acc.role==="admin"){const b=document.createElement("span");b.className="role-badge";b.textContent="Admin";name.append(b)}
+      const meta=document.createElement("small");
+      meta.textContent=(acc.role==="admin"?"Quản trị viên":"Người dùng")+" · quyền: "+acc.permissions.join(", ");
+      main.append(name,meta);row.append(main);list.append(row);
+    });
+  }catch(ex){list.innerHTML="";const p=document.createElement("p");p.className="sub";p.textContent=ex.message;list.append(p)}
+}
+$("#adminBtn").addEventListener("click",openAdmin);
+$("#adminClose").addEventListener("click",()=>$("#adminModal").classList.remove("open"));
+$("#adminModal").addEventListener("click",e=>{if(e.target.id==="adminModal")$("#adminModal").classList.remove("open")});
+$("#genAccBtn").addEventListener("click",async()=>{
+  const btn=$("#genAccBtn");btn.disabled=true;
+  try{
+    const r=await fetch("/api/admin/account-config",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username:$("#newAccUser").value.trim(),
+        password:$("#newAccPass").value,role:$("#newAccRole").value,
+        exportData:$("#newAccExportData").checked})});
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||"Không tạo được cấu hình");
+    const out=$("#adminConfigOut");
+    out.hidden=false;$("#copyAccBtn").hidden=false;
+    out.value=JSON.stringify([data.config],null,2);
+    toast("Đã tạo cấu hình — dán vào MINDMAP_USERS trên Render rồi triển khai lại");
+  }catch(ex){toast(ex.message)}
+  btn.disabled=false;
+});
+$("#copyAccBtn").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("#adminConfigOut").value);toast("Đã sao chép cấu hình tài khoản")}
+  catch{$("#adminConfigOut").select();document.execCommand("copy");toast("Đã sao chép cấu hình tài khoản")}
+});
+
 /* ---------- toast ---------- */
 let toastTimer=null,toastActionFn=null;
 function toast(msg,actionLabel,fn){
@@ -2825,7 +2974,7 @@ function init(){
   $("#mapTitle").value=map().title;
   buildInspectorControls();buildTemplates();renderLibrary();syncUndoBtns();
   applyStyle(map().style||"modern",{recolor:false,save:false});
-  relayout(false);fitView(true);select(map().rootId);syncInspector();
+  relayout(false);fitView(true);select(map().rootId);syncInspector();initAccount();
   addEventListener("resize",()=>requestRender());
   addEventListener("beforeunload",()=>save(true));
   document.addEventListener("visibilitychange",()=>{if(document.hidden)save(true)});

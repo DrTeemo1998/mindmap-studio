@@ -34,3 +34,13 @@ hãy dùng **Xuất → JSON** (hoặc **Thư viện → Xuất tất cả**) đ
 
 HTML/CSS/JavaScript thuần trong một file `index.html`, không thư viện ngoài, không máy chủ.
 Triển khai bằng GitHub Pages.
+
+
+## Tài khoản, đăng nhập / đăng xuất và quyền admin
+
+Bản riêng trên Render có trang đăng nhập riêng (`/login`), nút tài khoản trên thanh công cụ để **đăng xuất**, và phân quyền:
+
+- **Admin** (tài khoản chủ sở hữu, biến môi trường `MINDMAP_ADMIN_USERNAME` / `MINDMAP_ADMIN_PASSWORD`, hoặc biến cũ `MINDMAP_USERNAME` / `MINDMAP_PASSWORD`): toàn quyền, gồm nơi **Quản lý tài khoản** trong menu tài khoản.
+- **Người dùng**: dùng app và xuất ảnh tổng thể; chỉ khi admin cấp thêm quyền `export-data` mới xuất được Word/Excel/Markdown/JSON và nhập dữ liệu.
+
+Admin cấp tài khoản mới trong **Quản lý tài khoản**: nhập tên đăng nhập, mật khẩu, chọn quyền, bấm tạo cấu hình (mật khẩu đã mã hóa), dán vào biến môi trường `MINDMAP_USERS` trên Render (mảng JSON) rồi triển khai lại. Thu hồi quyền bằng cách xóa tài khoản khỏi biến đó và triển khai lại. Phiên đăng nhập giữ 7 ngày, đăng xuất hủy phiên ngay.

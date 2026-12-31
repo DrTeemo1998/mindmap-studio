@@ -1,1 +1,13 @@
-{"description":"Mindmap Studio - phan mem mindmap ca nhan, chi chu so huu dang nhap su dung","engines":{"node":">=20"},"main":"server.js","name":"mindmap-studio","private":true,"scripts":{"start":"node server.js"},"version":"1.9.0"}
+{
+  "description": "Mindmap Studio - phan mem mindmap ca nhan, chi chu so huu dang nhap su dung",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "server.js",
+  "name": "mindmap-studio",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "2.0.0"
+}

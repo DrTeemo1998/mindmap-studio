@@ -490,7 +490,8 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
   filter:drop-shadow(0 8px 18px rgba(31,34,64,.25));transition:filter .2s}
 .flow-node:active{cursor:grabbing}
 .flow-node.selected{filter:drop-shadow(0 0 0 3px #fff) drop-shadow(0 0 0 6px var(--accent))}
-.flow-node .flow-text{pointer-events:none;max-width:100%;overflow-wrap:anywhere;outline:none}
+.flow-node .flow-text{pointer-events:none;max-width:100%;overflow-wrap:anywhere;outline:none;min-width:60px;min-height:20px}
+.flow-node .flow-text:empty::before{content:"Nhấp đúp để nhập";opacity:.75;font-weight:550}
 .flow-node.editing .flow-text{pointer-events:auto;cursor:text;background:rgba(255,255,255,.22);border-radius:8px;padding:2px 8px}
 .flow-node.shape-start{background:linear-gradient(135deg,#1f9d63,#34c759);border-radius:99px}
 .flow-node.shape-process{background:linear-gradient(135deg,#7c5cff,#5a8cff);border-radius:14px}
@@ -647,7 +648,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <button class="btn btn-ghost" id="backupBtn"><svg class="ic"><use href="#i-download"/></svg>Xuất tất cả</button>
     <button class="btn btn-ghost" id="restoreBtn"><svg class="ic"><use href="#i-upload"/></svg>Nhập sao lưu</button>
   </div>
-  <p class="sub" style="margin-top:18px">Mindmap Studio v2.6.2 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
+  <p class="sub" style="margin-top:18px">Mindmap Studio v2.7.0 · Dữ liệu chỉ nằm trong trình duyệt của bạn.</p>
 </aside>
 
 <aside id="inspector" aria-label="Chi tiết ý tưởng">
@@ -855,6 +856,11 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
     <span class="sep"></span>
     <button id="flowConnectBtn">↗ Nối mũi tên</button>
     <button id="flowDeleteBtn">🗑 Xóa đã chọn</button>
+    <span class="sep"></span>
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650">Màu khối
+      <input type="color" id="flowColor" value="#7c5cff" style="width:38px;height:30px;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer;padding:2px">
+    </label>
+    <button id="flowClearBtn">🧹 Xóa trắng</button>
     <span class="flow-hint">Kéo khối để di chuyển · Nhấp đúp để sửa chữ · Bấm Nối mũi tên rồi chọn khối nguồn → khối đích</span>
   </div>
   <div id="flowCanvas"><div id="flowWorld">
@@ -865,7 +871,7 @@ svg.ic{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-wid
 <script src="topics.js"></script>
 <script>
 "use strict";
-/* ================= Mindmap Studio v2.6.2 ================= */
+/* ================= Mindmap Studio v2.7.0 ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 let currentStyleId="modern",currentLinkW=2.6;
@@ -3165,16 +3171,7 @@ $("#toastAction").addEventListener("click",()=>{$("#toast").classList.remove("op
 /* ---------- flowchart / quy trình dòng chảy ---------- */
 const FLOW_KEY="mindmap-flow-v1";
 let flow=null,flowSelected=null,flowConnectMode=false,flowConnectFrom=null,flowDrag=null,flowLastTap={id:null,t:0};
-function flowSample(){
-  const n=(id,shape,text,x,y)=>({id,shape,text,x,y});
-  return {title:"Quy trình của tôi",nodes:[
-    n("f1","start","Bắt đầu",520,40),n("f2","data","Nhập dữ liệu",520,170),
-    n("f3","decision","Dữ liệu hợp lệ?",505,300),n("f4","process","Xử lý công việc",520,510),
-    n("f5","document","Xuất báo cáo",520,640),n("f6","start","Kết thúc",520,770)],
-    edges:[{id:"e1",from:"f1",to:"f2",label:""},{id:"e2",from:"f2",to:"f3",label:""},
-      {id:"e3",from:"f3",to:"f4",label:"Có"},{id:"e4",from:"f3",to:"f2",label:"Không"},
-      {id:"e5",from:"f4",to:"f5",label:""},{id:"e6",from:"f5",to:"f6",label:""}]};
-}
+function flowSample(){return{title:"Quy trình của tôi",nodes:[],edges:[]}}
 function flowLoad(){
   try{flow=JSON.parse(localStorage.getItem(FLOW_KEY))||flowSample()}catch{flow=flowSample()}
   if(!flow.nodes||!flow.edges)flow=flowSample();
@@ -3190,8 +3187,7 @@ function startFlowEdit(n,el){
   document.execCommand?.("selectAll",false,null);
   const finish=()=>{
     span.contentEditable="false";el.classList.remove("editing");
-    const t=span.textContent.trim();
-    if(t)n.text=t;
+    n.text=span.textContent.trim();
     flowSave();flowRender();toast("Đã sửa chữ trong khối");
   };
   span.onblur=finish;
@@ -3207,7 +3203,7 @@ function flowRender(){
   flow.nodes.forEach(n=>{
     const el=document.createElement("div");
     el.className=`flow-node shape-${n.shape}${flowSelected===n.id?" selected":""}`;
-    el.dataset.id=n.id;el.style.left=n.x+"px";el.style.top=n.y+"px";
+    el.dataset.id=n.id;el.style.left=n.x+"px";el.style.top=n.y+"px";if(n.color)el.style.background=n.color;
     el.innerHTML=`<span class="flow-text"></span>`;
     el.querySelector(".flow-text").textContent=n.text;
     el.addEventListener("pointerdown",e=>{
@@ -3320,7 +3316,7 @@ function flowExportPng(){
   flow.nodes.forEach(n=>{
     const el=document.querySelector(`.flow-node[data-id="${n.id}"]`);
     const w=el?el.offsetWidth:190,h=el?el.offsetHeight:64,x=n.x-minX,y=n.y-minY;
-    g.fillStyle=colors[n.shape]||"#7c5cff";g.beginPath();
+    g.fillStyle=n.color||colors[n.shape]||"#7c5cff";g.beginPath();
     if(n.shape==="start")g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);
     else if(n.shape==="decision"){g.moveTo(x+w/2,y);g.lineTo(x+w,y+h/2);g.lineTo(x+w/2,y+h);g.lineTo(x,y+h/2);g.closePath()}
     else if(n.shape==="data"){g.moveTo(x+28,y);g.lineTo(x+w,y);g.lineTo(x+w-28,y+h);g.lineTo(x,y+h);g.closePath()}
@@ -3345,8 +3341,7 @@ $("#flowCloseBtn").addEventListener("click",()=>{$("#flowOverlay").classList.rem
 $("#flowTitle").addEventListener("input",flowSave);
 $$("[data-flow-add]").forEach(b=>b.addEventListener("click",()=>{
   const shape=b.dataset.flowAdd;
-  const names={start:"Bắt đầu",process:"Bước xử lý",decision:"Điều kiện?",document:"Tài liệu",data:"Dữ liệu"};
-  const n={id:uid(),shape,text:names[shape],
+  const n={id:uid(),shape,text:"",color:$("#flowColor").value,
     x:420+Math.random()*220,y:120+flow.nodes.length*36};
   flow.nodes.push(n);flowSelected=n.id;flowSave();flowRender();
   toast("Đã thêm khối, nhấp đúp để sửa chữ");
@@ -3363,6 +3358,19 @@ $("#flowDeleteBtn").addEventListener("click",()=>{
   flowSelected=null;flowSave();flowRender();toast("Đã xóa khối");
 });
 $("#flowPngBtn").addEventListener("click",flowExportPng);
+$("#flowColor").addEventListener("input",e=>{
+  const n=flow?.nodes.find(x=>x.id===flowSelected);
+  if(n){n.color=e.target.value;flowSave();
+    const el=document.querySelector(`.flow-node[data-id="${n.id}"]`);
+    if(el)el.style.background=n.color;}
+});
+$("#flowClearBtn").addEventListener("click",()=>{
+  if(!flow.nodes.length){toast("Quy trình đang trống");return}
+  if(confirm("Xóa trắng toàn bộ quy trình?")){
+    flow.nodes=[];flow.edges=[];flowSelected=null;flowSave();flowRender();
+    toast("Đã xóa trắng, bạn tự tùy chỉnh nhé");
+  }
+});
 document.addEventListener("keydown",e=>{
   if(!$("#flowOverlay").classList.contains("open"))return;
   if(e.key==="Escape"){$("#flowOverlay").classList.remove("open");flowSave()}
